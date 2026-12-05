@@ -88,6 +88,7 @@ jobs:
                   print(' '.join(t for c in n.iter() for t in (c.get('text'), c.get('content-desc')) if t))
           PYFOCUS
           }
+          python3 -m pip install --quiet Pillow --break-system-packages
           key RIGHT
           for i in {1..8}; do key UP; done
           for i in {1..9}; do
@@ -100,6 +101,8 @@ jobs:
           check_outline() {
             adb exec-out screencap -p >/tmp/frame.png
             python3 - <<'PYFRAME'
+          import sys, traceback
+          sys.excepthook = lambda typ, val, tb: print(f"::error::Frame check {typ.__name__}: {val}")
           from PIL import Image
           import re, xml.etree.ElementTree as ET
           node = next(n for n in ET.parse('/tmp/rs.xml').iter('node') if n.get('focused') == 'true')
@@ -133,5 +136,5 @@ jobs:
           key CENTER
           sleep 1
           dump
-          grep -q 'text="App info"' /tmp/rs.xml || { echo "::error::After OK: $(labels)"; exit 1; }
+          grep -q 'text="Open source licenses"' /tmp/rs.xml || { echo "::error::After OK: $(labels)"; exit 1; }
           if grep -Fq 'Version, community, legal' /tmp/rs.xml; then echo "::error::OK did not open About"; exit 1; fi
