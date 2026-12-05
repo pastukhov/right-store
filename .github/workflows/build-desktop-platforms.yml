@@ -2,6 +2,10 @@ name: Verify Android TV launcher and remote
 on:
   workflow_dispatch:
     inputs:
+      publish_apk:
+        description: Publish the already verified Android package
+        type: boolean
+        default: false
       build_run:
         description: Signed Right Store build run
         required: true
@@ -13,6 +17,7 @@ permissions:
   actions: read
 jobs:
   tv:
+    if: ${{ !inputs.publish_apk }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -171,3 +176,39 @@ jobs:
           assert_focus 'Recently Viewed'
           key DPAD_UP
           assert_focus Favourites
+
+  publish-apk:
+    if: ${{ inputs.publish_apk }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Publish the verified APK if desktop installers are still building
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=v1.9.8
+          commit=8993ad931a7633fadf01b9fba4ae448a6274f890
+          run=47550444993
+          test "$(gh run view 47550457150 --json conclusion --jq .conclusion)" = success
+          test "$(gh run view "$run" --json headSha --jq .headSha)" = "$commit"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists"
+            exit 0
+          fi
+          gh run download "$run" -n android-release -D /tmp/rs-apk
+          cat >/tmp/notes.md <<'NOTES'
+          ## Android TV
+
+          - Right Store opens to five sections in a vertical menu. Press OK to open a section and Back to return to the same menu row.
+          - The library lists apps in one column and opens their actions on a dedicated screen.
+          - Tracking an installed app uses full-screen steps. The keyboard opens when you select an input action. Back closes it before leaving the URL screen.
+
+          The APK updates Right Store 1.9.7 with the same signing certificate.
+
+          [License](https://github.com/pastukhov/right-store/blob/v1.9.8/LICENSE)
+          NOTES
+          gh release create "$tag" --target "$commit" --title "Right Store 1.9.8" --notes-file /tmp/notes.md --latest /tmp/rs-apk/Right-Store-1.9.8.apk
