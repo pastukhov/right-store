@@ -6,6 +6,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -13,6 +15,9 @@ import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
+import zed.rainxch.core.domain.model.appearance.AppPersonality
+import zed.rainxch.core.domain.repository.TweaksRepository
 import zed.rainxch.core.presentation.testing.KomiTestTags
 import zed.rainxch.githubstore.MainActivity
 
@@ -21,10 +26,22 @@ class EdgeToEdgeInsetsTest : TargetSdk37TestBase() {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
+    @After
+    fun restoreDefaultPersonality() {
+        runBlocking {
+            GlobalContext.get().get<TweaksRepository>().setPersonality(AppPersonality.default)
+        }
+    }
+
     @Test
     fun contentStaysInsideTheReportedSystemBars() {
         rule.waitForTag(KomiTestTags.SCREEN_EXPLORE)
         rule.waitForIdle()
+
+        runBlocking {
+            GlobalContext.get().get<TweaksRepository>().setPersonality(AppPersonality.MANGA)
+        }
+        rule.waitForTag(KomiTestTags.TOP_BAR_CONTENT, 20_000)
 
         val decor = rule.activity.window.decorView
         assertFalse("decor must not fit system windows", decor.fitsSystemWindows)

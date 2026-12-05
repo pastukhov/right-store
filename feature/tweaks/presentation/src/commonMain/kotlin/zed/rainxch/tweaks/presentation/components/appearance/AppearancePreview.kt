@@ -32,7 +32,7 @@ import zed.rainxch.tweaks.presentation.components.shell.TweaksDecorSlot
 @Composable
 private fun AppearanceSectionPreview() {
     PersonalityPreview {
-        var personality by remember { mutableStateOf(AppPersonality.MANGA) }
+        var personality by remember { mutableStateOf(AppPersonality.default) }
         var accent by remember { mutableStateOf(AccentId.CRIMSON) }
         var mode by remember { mutableStateOf("dark") }
         var amoled by remember { mutableStateOf(false) }

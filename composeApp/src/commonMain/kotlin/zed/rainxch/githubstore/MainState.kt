@@ -11,7 +11,7 @@ data class MainState(
     val rateLimitInfo: RateLimitInfo? = null,
     val showRateLimitDialog: Boolean = false,
     val showSessionExpiredDialog: Boolean = false,
-    val personality: AppPersonality = AppPersonality.MANGA,
+    val personality: AppPersonality = AppPersonality.default,
     val accent: AccentId = AccentId.CRIMSON,
     val mangaPaper: MangaPaperId = MangaPaperId.DAY,
     val isAmoledTheme: Boolean = false,

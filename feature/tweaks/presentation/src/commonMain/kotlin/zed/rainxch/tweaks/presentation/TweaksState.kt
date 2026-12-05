@@ -29,7 +29,7 @@ import zed.rainxch.tweaks.presentation.model.LanguagePickerOption
 import zed.rainxch.tweaks.presentation.model.ProxyScopeFormState
 
 data class TweaksState(
-    val selectedPersonality: AppPersonality = AppPersonality.MANGA,
+    val selectedPersonality: AppPersonality = AppPersonality.default,
     val selectedAccent: AccentId = AccentId.CRIMSON,
     val mangaPaper: MangaPaperId = MangaPaperId.DAY,
     val selectedThemeColor: AppTheme = AppTheme.NORD,
