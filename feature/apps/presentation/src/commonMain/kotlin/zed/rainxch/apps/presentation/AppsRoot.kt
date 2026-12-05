@@ -184,24 +184,32 @@ fun AppsRoot(
         )
     }
 
+    AppsOverlays(state = state, onAction = viewModel::onAction)
+}
+
+@Composable
+private fun AppsOverlays(
+    state: AppsState,
+    onAction: (AppsAction) -> Unit,
+) {
     if (state.showLinkSheet) {
         LinkAppBottomSheet(
             state = state,
-            onAction = viewModel::onAction,
+            onAction = onAction,
         )
     }
 
     if (state.advancedSettingsApp != null) {
         AdvancedAppSettingsBottomSheet(
             state = state,
-            onAction = viewModel::onAction,
+            onAction = onAction,
         )
     }
 
     if (state.variantPickerApp != null) {
         VariantPickerDialog(
             state = state,
-            onAction = viewModel::onAction,
+            onAction = onAction,
         )
     }
 
@@ -209,9 +217,9 @@ fun AppsRoot(
         ImportSummarySheet(
             summary = summary,
             expandedBuckets = state.expandedImportBuckets,
-            onToggleBucket = { viewModel.onAction(AppsAction.OnToggleImportSummaryBucket(it)) },
+            onToggleBucket = { onAction(AppsAction.OnToggleImportSummaryBucket(it)) },
             onDismiss = {
-                viewModel.onAction(AppsAction.OnDismissImportSummary)
+                onAction(AppsAction.OnDismissImportSummary)
             },
         )
     }
@@ -219,14 +227,14 @@ fun AppsRoot(
     state.appPendingUninstall?.let { app ->
         PendingUninstallSheet(
             app = app,
-            onAction = viewModel::onAction,
+            onAction = onAction,
         )
     }
 
     state.appPendingDiscard?.let { app ->
         PendingDiscardSheet(
             app = app,
-            onAction = viewModel::onAction
+            onAction = onAction
         )
     }
 }

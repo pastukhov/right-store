@@ -1,8 +1,6 @@
 package zed.rainxch.core.presentation.components.television
 
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,7 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.KeyboardType
 import zed.rainxch.core.presentation.components.inputs.KomiTextField
@@ -30,7 +27,7 @@ fun TelevisionEditor(
     val requester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val finish by rememberUpdatedState(onFinish)
-    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val imeVisible = isTelevisionKeyboardVisible()
     var wasVisible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         requester.requestFocus()
@@ -92,3 +89,6 @@ fun TelevisionInputAction(
         )
     }
 }
+
+@Composable
+expect fun isTelevisionKeyboardVisible(): Boolean

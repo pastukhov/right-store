@@ -182,7 +182,12 @@ private fun AppItem.status(): Pair<String, LibraryStatusTone> {
         }
 
         app.isParked -> {
-            readyStatus()
+            val ready = stringResource(Res.string.ready_to_install)
+            if (versionTargetVersion == null) {
+                ready to LibraryStatusTone.Accent
+            } else {
+                "$ready · $versionLabel" to if (isVersionDowngrade) LibraryStatusTone.Downgrade else LibraryStatusTone.Accent
+            }
         }
 
         app.preferredVariantStale -> {
@@ -211,13 +216,6 @@ private val InstalledAppUi.hasUpdate: Boolean
 // something to offer, so only a live park counts.
 private val InstalledAppUi.isParked: Boolean
     get() = isPendingInstall && pendingInstallFilePath != null
-
-@Composable
-private fun AppItem.readyStatus(): Pair<String, LibraryStatusTone> {
-    val ready = stringResource(Res.string.ready_to_install)
-    if (versionTargetVersion == null) return ready to LibraryStatusTone.Accent
-    return "$ready · $versionLabel" to if (isVersionDowngrade) LibraryStatusTone.Downgrade else LibraryStatusTone.Accent
-}
 
 // The app's own settings, shown only when they differ from the default.
 @Composable

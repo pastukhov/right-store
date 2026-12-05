@@ -3,8 +3,7 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>CyclomaticComplexMethod:AppItemCard.kt$@Composable fun AppItemCard( appItem: AppItem, onOpenClick: () -&gt; Unit, onUpdateClick: () -&gt; Unit, onUninstallClick: () -&gt; Unit, onRepoClick: () -&gt; Unit, onTogglePreReleases: (Boolean) -&gt; Unit, onToggleUpdateCheck: (Boolean) -&gt; Unit, onAdvancedSettingsClick: () -&gt; Unit, onPickVariantClick: () -&gt; Unit, onInstallPendingClick: () -&gt; Unit, onDiscardPendingClick: () -&gt; Unit, onSkipVersionClick: () -&gt; Unit, onUnskipVersionClick: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
-    <ID>CyclomaticComplexMethod:AppsRoot.kt$@Composable fun AppsRoot( onNavigateBack: () -&gt; Unit, onNavigateToRepo: (repoId: Long, sourceHost: String?, owner: String?, repo: String?, packageName: String?) -&gt; Unit, onNavigateToExternalImport: () -&gt; Unit, onNavigateToStarredPicker: () -&gt; Unit, viewModel: AppsViewModel = koinViewModel(), state: AppsState, )</ID>
-    <ID>CyclomaticComplexMethod:AppsRoot.kt$@Composable fun AppsScreen( state: AppsState, onAction: (AppsAction) -&gt; Unit, toastState: KomiToastState, )</ID>
+    <ID>CyclomaticComplexMethod:AppsRoot.kt$@Composable fun AppsScreen( state: AppsState, onAction: (AppsAction) -&gt; Unit, toastState: KomiToastState, modifier: Modifier = Modifier, )</ID>
     <ID>CyclomaticComplexMethod:AppsViewModel.kt$AppsViewModel$fun onAction(action: AppsAction)</ID>
     <ID>CyclomaticComplexMethod:AppsViewModel.kt$AppsViewModel$private fun updateSingleApp( app: InstalledAppUi, waitForInstallGate: Boolean = false, )</ID>
     <ID>CyclomaticComplexMethod:AppsViewModel.kt$AppsViewModel$private fun validateAndLinkRepo()</ID>

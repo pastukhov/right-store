@@ -3,10 +3,8 @@ package zed.rainxch.apps.presentation.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
@@ -36,6 +33,7 @@ import zed.rainxch.apps.presentation.AppsState
 import zed.rainxch.apps.presentation.model.LinkStep
 import zed.rainxch.core.presentation.components.television.TelevisionAction
 import zed.rainxch.core.presentation.components.television.TelevisionEditor
+import zed.rainxch.core.presentation.components.television.isTelevisionKeyboardVisible
 import zed.rainxch.core.presentation.components.text.KomiText
 import zed.rainxch.core.presentation.components.text.KomiTextRole
 import zed.rainxch.core.presentation.locals.LocalPersonality
@@ -58,7 +56,7 @@ internal fun TelevisionLinkApp(
         }
     val busy = state.isValidatingRepo || state.linkSelectedAsset != null
     var editing by remember(step) { mutableStateOf(false) }
-    val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val keyboardVisible = isTelevisionKeyboardVisible()
     val stateHolder = rememberSaveableStateHolder()
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -112,9 +110,7 @@ internal fun TelevisionLinkApp(
                     )
                 }
 
-                LinkStep.SmartMatch -> {
-                    Unit
-                }
+                LinkStep.SmartMatch -> {}
             }
         } else {
             state.selectedDeviceApp?.let {
@@ -149,7 +145,8 @@ private fun TelevisionLinkStep(
     val pickApp = state.linkStep == LinkStep.PickApp
     val restoreAppIndex = if (pickApp) state.filteredDeviceApps.indexOfFirst { it.packageName == focusedApp } else -1
     val restoreApp = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(busy) {
+        if (busy) return@LaunchedEffect
         if (restoreAppIndex >= 0) {
             listState.scrollToItem(restoreAppIndex + 1)
             restoreApp.requestFocus()
@@ -221,35 +218,7 @@ private fun TelevisionLinkStep(
             }
 
             LinkStep.PickAsset -> {
-                item {
-                    TelevisionAction(
-                        title = stringResource(Res.string.asset_filter_label),
-                        subtitle = state.linkAssetFilter.takeIf { it.isNotBlank() },
-                        modifier = Modifier.focusRequester(first),
-                        enabled = !busy,
-                        onClick = onEdit,
-                    )
-                }
-                item {
-                    TelevisionAction(
-                        title = stringResource(Res.string.fallback_older_releases_title),
-                        subtitle = stringResource(Res.string.fallback_older_releases_description),
-                        checked = state.linkFallbackToOlder,
-                        enabled = !busy,
-                        onClick = { onAction(AppsAction.OnLinkFallbackToggled(!state.linkFallbackToOlder)) },
-                    )
-                }
-                items(state.filteredLinkAssets, key = { it.id }) { asset ->
-                    TelevisionAction(
-                        title = asset.name,
-                        subtitle = formatFileSize(asset.size),
-                        enabled = !busy,
-                        onClick = { onAction(AppsAction.OnLinkAssetSelected(asset)) },
-                    )
-                }
-                if (state.filteredLinkAssets.isEmpty()) {
-                    item { LinkStatus(stringResource(Res.string.asset_filter_no_match)) }
-                }
+                linkAssetChoices(state, busy, first, onEdit, onAction)
             }
         }
         state.linkValidationStatus?.let { status -> item { LinkStatus(status) } }
@@ -262,6 +231,44 @@ private fun TelevisionLinkStep(
                 onClick = onBack,
             )
         }
+    }
+}
+
+private fun LazyListScope.linkAssetChoices(
+    state: AppsState,
+    busy: Boolean,
+    focusRequester: FocusRequester,
+    onEdit: () -> Unit,
+    onAction: (AppsAction) -> Unit,
+) {
+    item {
+        TelevisionAction(
+            title = stringResource(Res.string.asset_filter_label),
+            subtitle = state.linkAssetFilter.takeIf { it.isNotBlank() },
+            modifier = Modifier.focusRequester(focusRequester),
+            enabled = !busy,
+            onClick = onEdit,
+        )
+    }
+    item {
+        TelevisionAction(
+            title = stringResource(Res.string.fallback_older_releases_title),
+            subtitle = stringResource(Res.string.fallback_older_releases_description),
+            checked = state.linkFallbackToOlder,
+            enabled = !busy,
+            onClick = { onAction(AppsAction.OnLinkFallbackToggled(!state.linkFallbackToOlder)) },
+        )
+    }
+    items(state.filteredLinkAssets, key = { it.id }) { asset ->
+        TelevisionAction(
+            title = asset.name,
+            subtitle = formatFileSize(asset.size),
+            enabled = !busy,
+            onClick = { onAction(AppsAction.OnLinkAssetSelected(asset)) },
+        )
+    }
+    if (state.filteredLinkAssets.isEmpty()) {
+        item { LinkStatus(stringResource(Res.string.asset_filter_no_match)) }
     }
 }
 
