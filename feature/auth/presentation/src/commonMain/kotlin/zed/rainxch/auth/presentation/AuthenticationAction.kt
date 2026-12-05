@@ -39,18 +39,6 @@ sealed interface AuthenticationAction {
 
     data object OpenPatSettingsPage : AuthenticationAction
 
-    data object StartWebAuth : AuthenticationAction
-
-    data class ConsumeAuthHandoff(
-        val handoffId: String,
-        val state: String,
-    ) : AuthenticationAction
-
-    data class ConsumeAuthError(
-        val reason: String,
-        val state: String,
-    ) : AuthenticationAction
-
     data object DismissAdvancedAuth : AuthenticationAction
 
     data object OpenAdvancedAuth : AuthenticationAction

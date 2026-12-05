@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import zed.rainxch.auth.data.crypto.PkceGenerator
-import zed.rainxch.auth.data.network.BackendHttpException
 import zed.rainxch.auth.data.network.GitHubAuthApi
 import zed.rainxch.auth.data.network.PatValidation
 import zed.rainxch.auth.data.network.WebAuthApi
@@ -24,7 +23,6 @@ import zed.rainxch.core.data.data_source.TokenStore
 import zed.rainxch.core.data.dto.GithubDeviceTokenSuccessDto
 import zed.rainxch.core.data.mappers.toData
 import zed.rainxch.core.data.mappers.toDomain
-import zed.rainxch.core.data.network.BACKEND_ORIGIN
 import zed.rainxch.core.domain.logging.KomiStoreLogger
 import zed.rainxch.core.domain.model.account.github.GithubDeviceStart
 import zed.rainxch.core.domain.model.account.github.GithubDeviceTokenSuccess
@@ -48,45 +46,12 @@ class AuthenticationRepositoryImpl(
             }
 
             try {
-                val dto = gitHubAuthApi.startDeviceFlowViaBackend(BACKEND_ORIGIN)
-                logger.info(
-                    "Device flow started via Backend. interval=${dto.intervalSec}s expires=${dto.expiresInSec}s completeUri=${dto.verificationUriComplete != null}",
-                )
-                DeviceFlowStart(dto.toDomain(), AuthPath.Backend)
+                val dto = gitHubAuthApi.startDeviceFlowDirect(clientId)
+                DeviceFlowStart(dto.toDomain(), AuthPath.Direct)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Throwable) {
-                val backendClass = e::class.simpleName ?: "Throwable"
-                val backendMsg = e.message ?: "<no message>"
-                val backendStatus = (e as? BackendHttpException)?.statusCode
-                if (e.isBackendStartFallbackEligible()) {
-                    logger.warn(
-                        "Backend device/start failed → falling back to Direct. " +
-                            "class=$backendClass status=$backendStatus origin=$BACKEND_ORIGIN msg=$backendMsg",
-                    )
-                    try {
-                        val dto = gitHubAuthApi.startDeviceFlowDirect(clientId)
-                        logger.info("Device flow started via Direct fallback.")
-                        DeviceFlowStart(dto.toDomain(), AuthPath.Direct)
-                    } catch (inner: CancellationException) {
-                        throw inner
-                    } catch (inner: Throwable) {
-                        val innerClass = inner::class.simpleName ?: "Throwable"
-                        val innerMsg = inner.message ?: "<no message>"
-                        logger.error(
-                            "Direct device/start ALSO failed. backendClass=$backendClass backendStatus=$backendStatus backendMsg=$backendMsg | directClass=$innerClass directMsg=$innerMsg",
-                            inner,
-                        )
-                        throw inner.toAuthException()
-                    }
-                } else {
-                    logger.error(
-                        "Backend device/start non-infra failure (no fallback). " +
-                            "class=$backendClass status=$backendStatus origin=$BACKEND_ORIGIN msg=$backendMsg",
-                        e,
-                    )
-                    throw e.toAuthException()
-                }
+            } catch (e: Exception) {
+                throw e.toAuthException()
             }
         }
 
@@ -272,23 +237,9 @@ class AuthenticationRepositoryImpl(
         withContext(Dispatchers.IO) {
             val clientId = BuildKonfig.GITHUB_CLIENT_ID
 
-            val primaryResult =
-                when (path) {
-                    AuthPath.Backend -> gitHubAuthApi.pollDeviceTokenViaBackend(BACKEND_ORIGIN, deviceCode)
-                    AuthPath.Direct -> gitHubAuthApi.pollDeviceTokenDirect(clientId, deviceCode)
-                }
-
-            val primaryError = primaryResult.exceptionOrNull()
-            if (path == AuthPath.Backend && primaryError != null && primaryError.isAuthInfrastructureError()) {
-                logger.debug(
-                    "Backend poll infra error (${primaryError::class.simpleName}: " +
-                        "${primaryError.message}) — escalating to Direct for rest of session",
-                )
-                val fallbackResult = gitHubAuthApi.pollDeviceTokenDirect(clientId, deviceCode)
-                return@withContext PollOutcome(interpretPollResult(fallbackResult), AuthPath.Direct)
-            }
-
-            PollOutcome(interpretPollResult(primaryResult), path)
+            require(path == AuthPath.Direct)
+            val result = gitHubAuthApi.pollDeviceTokenDirect(clientId, deviceCode)
+            PollOutcome(interpretPollResult(result), path)
         }
 
     private suspend fun interpretPollResult(res: Result<GithubDeviceTokenSuccessDto>): DevicePollResult {
@@ -429,10 +380,5 @@ class AuthenticationRepositoryImpl(
         if (token.length < 20) return false
         if (token.any { it.isWhitespace() }) return false
         return token.startsWith("ghp_") || token.startsWith("github_pat_")
-    }
-
-    private fun Throwable.isBackendStartFallbackEligible(): Boolean {
-        if (isAuthInfrastructureError()) return true
-        return this is BackendHttpException && statusCode == 429
     }
 }

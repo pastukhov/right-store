@@ -48,9 +48,8 @@ class AuthenticationViewModel(
     private var countdownJob: Job? = null
     private var pollingJob: Job? = null
     private var patSubmissionJob: Job? = null
-    private var webAuthWatchdogJob: Job? = null
     private var pollingIntervalMs: Long = DEFAULT_POLL_INTERVAL_SEC * 1000L
-    private var authPath: AuthPath = AuthPath.Backend
+    private var authPath: AuthPath = AuthPath.Direct
 
     private var lastPollStartedAtMs: Long = 0L
 
@@ -81,7 +80,6 @@ class AuthenticationViewModel(
                     }
 
                     restoreFromSavedState()
-                    observeAuthDeepLinks()
                     hasLoadedInitialData = true
                 }
             }.stateIn(
@@ -169,18 +167,6 @@ class AuthenticationViewModel(
                 openPatSettingsPage()
             }
 
-            AuthenticationAction.StartWebAuth -> {
-                startWebAuth()
-            }
-
-            is AuthenticationAction.ConsumeAuthHandoff -> {
-                consumeAuthHandoff(action.handoffId, action.state)
-            }
-
-            is AuthenticationAction.ConsumeAuthError -> {
-                consumeAuthError(action.reason, action.state)
-            }
-
             AuthenticationAction.OpenAdvancedAuth -> {
                 _state.update { it.copy(isAdvancedAuthVisible = true) }
             }
@@ -229,167 +215,6 @@ class AuthenticationViewModel(
                 }.also { job ->
                     job.invokeOnCompletion { patSubmissionJob = null }
                 }
-    }
-
-    private fun observeAuthDeepLinks() {
-        viewModelScope.launch {
-            AuthDeepLinkBus.events.collect { event ->
-                when (event) {
-                    is AuthDeepLinkEvent.Handoff -> {
-                        consumeAuthHandoff(event.handoffId, event.state)
-                        AuthDeepLinkBus.resetReplay()
-                    }
-
-                    is AuthDeepLinkEvent.Error -> {
-                        consumeAuthError(event.reason, event.state)
-                        AuthDeepLinkBus.resetReplay()
-                    }
-                }
-            }
-        }
-    }
-
-    private fun startWebAuth() {
-        if (_state.value.isWebAuthInFlight) return
-        webAuthWatchdogJob?.cancel()
-        viewModelScope.launch {
-            _state.update {
-                it.copy(
-                    isWebAuthInFlight = true,
-                    loginState = AuthLoginState.Pending,
-                )
-            }
-            val result = authenticationRepository.registerWebAuth()
-            result
-                .onSuccess { registration ->
-                    savedStateHandle[KEY_WEB_AUTH_STATE] = registration.state
-                    browserHelper.openUrl(registration.authUrl) { error ->
-                        logger.warn("Failed to open auth URL: $error")
-                        webAuthWatchdogJob?.cancel()
-                        savedStateHandle.remove<String>(KEY_WEB_AUTH_STATE)
-                        _state.update {
-                            it.copy(
-                                isWebAuthInFlight = false,
-                                loginState = AuthLoginState.Error(AuthError.BrowserUnavailable),
-                            )
-                        }
-                    }
-                    _state.update { it.copy(isWebAuthInFlight = false) }
-                    startWebAuthWatchdog()
-                }.onFailure { error ->
-                    val rootClass = error::class.simpleName ?: "Throwable"
-                    val rootMsg = error.message ?: "<no message>"
-                    logger.error(
-                        "registerWebAuth failed. class=$rootClass msg=$rootMsg",
-                        error,
-                    )
-                    _state.update {
-                        it.copy(
-                            isWebAuthInFlight = false,
-                            loginState = AuthLoginState.Error(error.toAuthError()),
-                        )
-                    }
-                }
-        }
-    }
-
-    private fun consumeAuthHandoff(
-        handoffId: String,
-        state: String,
-    ) {
-        val expected = savedStateHandle.get<String>(KEY_WEB_AUTH_STATE)
-
-        if (expected == null) {
-            logger.debug("Ignoring web-auth handoff with no pending session")
-            return
-        }
-        if (expected != state) {
-            logger.warn(
-                "Web-auth handoff state mismatch. expected=${expected.take(8)} got=${state.take(8)}",
-            )
-            _state.update { it.copy(loginState = AuthLoginState.Error(AuthError.Unknown)) }
-            return
-        }
-        webAuthWatchdogJob?.cancel()
-        savedStateHandle.remove<String>(KEY_WEB_AUTH_STATE)
-
-        viewModelScope.launch {
-            _state.update {
-                it.copy(
-                    isWebAuthInFlight = true,
-                    loginState = AuthLoginState.Pending,
-                )
-            }
-            val result = authenticationRepository.exchangeWebAuthHandoff(handoffId)
-            result
-                .onSuccess {
-                    _state.update {
-                        it.copy(
-                            isWebAuthInFlight = false,
-                            loginState = AuthLoginState.LoggedIn,
-                        )
-                    }
-                    _events.trySend(AuthenticationEvents.OnNavigateToMain)
-                }.onFailure { error ->
-                    val rootClass = error::class.simpleName ?: "Throwable"
-                    val rootMsg = error.message ?: "<no message>"
-                    logger.error(
-                        "exchangeWebAuthHandoff failed. class=$rootClass msg=$rootMsg",
-                        error,
-                    )
-                    _state.update {
-                        it.copy(
-                            isWebAuthInFlight = false,
-                            loginState = AuthLoginState.Error(error.toAuthError()),
-                        )
-                    }
-                }
-        }
-    }
-
-    private fun consumeAuthError(
-        reason: String,
-        state: String,
-    ) {
-        val expected = savedStateHandle.get<String>(KEY_WEB_AUTH_STATE)
-        if (expected == null) {
-            logger.debug("Ignoring web-auth error with no pending session")
-            return
-        }
-        if (expected != state) {
-            logger.warn(
-                "Web-auth error state mismatch (ignored). " +
-                    "expected=${expected.take(8)} got=${state.take(8)}",
-            )
-            return
-        }
-        webAuthWatchdogJob?.cancel()
-        savedStateHandle.remove<String>(KEY_WEB_AUTH_STATE)
-        logger.warn("Web-auth flow returned error: $reason")
-        _state.update {
-            it.copy(
-                isWebAuthInFlight = false,
-                loginState = AuthLoginState.Error(AuthError.Unknown),
-            )
-        }
-    }
-
-    private fun startWebAuthWatchdog() {
-        webAuthWatchdogJob?.cancel()
-        webAuthWatchdogJob =
-            viewModelScope.launch {
-                delay(WEB_AUTH_TIMEOUT_MS.milliseconds)
-                if (savedStateHandle.get<String>(KEY_WEB_AUTH_STATE) == null) return@launch
-                if (_state.value.loginState !is AuthLoginState.Pending) return@launch
-                savedStateHandle.remove<String>(KEY_WEB_AUTH_STATE)
-                logger.warn("Web-auth timed out waiting for callback")
-                _state.update {
-                    it.copy(
-                        isWebAuthInFlight = false,
-                        loginState = AuthLoginState.Error(AuthError.Unknown),
-                    )
-                }
-            }
     }
 
     private fun openPatSettingsPage() {
@@ -566,25 +391,11 @@ class AuthenticationViewModel(
         lastPollStartedAtMs = System.currentTimeMillis()
         _state.update { it.copy(isPolling = true) }
         try {
-            logger.debug("Polling device token (code=${deviceCode.take(8)}..., interval=${pollingIntervalMs}ms, path=$authPath)")
+            logger.debug("Polling device token (interval=${pollingIntervalMs}ms, path=$authPath)")
             val outcome =
                 withContext(Dispatchers.IO) {
                     authenticationRepository.pollDeviceTokenOnce(deviceCode, authPath)
                 }
-
-            if (outcome.path != authPath) {
-                val isLegalEscalation =
-                    authPath == AuthPath.Backend && outcome.path == AuthPath.Direct
-                if (isLegalEscalation) {
-                    logger.debug("Auth path escalated from $authPath to ${outcome.path}")
-                    authPath = outcome.path
-                    savedStateHandle[KEY_AUTH_PATH] = authPath.name
-                } else {
-                    logger.warn(
-                        "Refusing invalid auth path transition $authPath → ${outcome.path}",
-                    )
-                }
-            }
 
             when (val result = outcome.result) {
                 is DevicePollResult.Success -> {
@@ -681,7 +492,7 @@ class AuthenticationViewModel(
         val elapsedSec = ((System.currentTimeMillis() - startTimeMillis) / 1000).toInt()
         val remainingSec = expiresInSec - elapsedSec
 
-        if (remainingSec <= 0) {
+        if (remainingSec <= 0 || restoredPath != AuthPath.Direct) {
             clearSavedState()
             return
         }
@@ -772,7 +583,7 @@ class AuthenticationViewModel(
     }
 
     companion object {
-        private const val KEY_DEVICE_CODE = "auth_device_code"
+        private const val KEY_DEVICE_CODE = "right_store_device_code"
         private const val KEY_USER_CODE = "auth_user_code"
         private const val KEY_VERIFICATION_URI = "auth_verification_uri"
         private const val KEY_VERIFICATION_URI_COMPLETE = "auth_verification_uri_complete"
@@ -782,15 +593,6 @@ class AuthenticationViewModel(
         private const val KEY_AUTH_PATH = "auth_path"
         private const val KEY_WEB_AUTH_STATE = "auth_web_state"
 
-        // 11 min. Sits 60s past the server-side OAuth ceiling (600s for both
-        // the CF Worker's VERIFIER_TTL_SECONDS and the backend's STATE_TTL
-        // on `oauth_ephemeral`). The watchdog must outlive the longest
-        // legitimate slow sign-in the server will still accept; otherwise it
-        // false-cuts a flow the server would have completed. Only after
-        // both server ceilings have passed do we treat the absence of a
-        // deep-link callback as a genuine delivery failure (the Windows
-        // browser-handler case from GitHub-Store#730) and surface a retry.
-        private const val WEB_AUTH_TIMEOUT_MS = 660_000L
         private const val DEFAULT_POLL_INTERVAL_SEC = 5
 
         private const val MIN_MANUAL_POLL_SPACING_MS = 2_000L

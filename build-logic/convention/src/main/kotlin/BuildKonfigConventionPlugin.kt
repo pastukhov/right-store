@@ -27,7 +27,7 @@ class BuildKonfigConventionPlugin : Plugin<Project> {
                     val githubClientId =
                         (
                             localProps.getProperty("GITHUB_CLIENT_ID")
-                                ?: "Ov23linTY28VFpFjFiI9"
+                                ?: "Ov23libXl7cGbqriV15l"
                         ).trim()
 
                     val versionName = libs.findVersion("projectVersionName").get().toString()

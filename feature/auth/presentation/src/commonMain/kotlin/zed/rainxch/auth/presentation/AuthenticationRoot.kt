@@ -81,7 +81,6 @@ import zed.rainxch.core.presentation.personality.utils.PersonalityPreview
 import zed.rainxch.core.presentation.utils.ObserveAsEvents
 import zed.rainxch.core.presentation.utils.constrainedContentWidth
 import zed.rainxch.githubstore.core.presentation.res.Res
-import zed.rainxch.githubstore.core.presentation.res.auth_use_device_code_instead
 import zed.rainxch.githubstore.core.presentation.res.app_icon
 import zed.rainxch.githubstore.core.presentation.res.auth_check_status
 import zed.rainxch.githubstore.core.presentation.res.auth_polling_status
@@ -258,7 +257,7 @@ private fun StateLoggedOut(
         PrimaryPillButton(
             text = stringResource(Res.string.sign_in_with_github),
             leadingIcon = vectorResource(Res.drawable.ic_github),
-            onClick = { onAction(AuthenticationAction.StartWebAuth) },
+            onClick = { onAction(AuthenticationAction.StartLogin) },
         )
 
         Spacer(Modifier.height(10.dp))
@@ -297,13 +296,6 @@ private fun StateLoggedOut(
                 KomiButton(
                     onClick = { onAction(AuthenticationAction.OpenPatSheet) },
                     label = stringResource(Res.string.pat_use_token_instead),
-                    variant = KomiButtonVariant.Text,
-                    size = KomiButtonSize.Sm,
-                )
-
-                KomiButton(
-                    onClick = { onAction(AuthenticationAction.StartLogin) },
-                    label = stringResource(Res.string.auth_use_device_code_instead),
                     variant = KomiButtonVariant.Text,
                     size = KomiButtonSize.Sm,
                 )
