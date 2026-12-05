@@ -40,6 +40,7 @@ import zed.rainxch.core.presentation.components.discovery.DiscoverySearchButton
 import zed.rainxch.core.presentation.components.overlays.KomiToastState
 import zed.rainxch.core.presentation.components.overlays.rememberKomiToastState
 import zed.rainxch.core.presentation.components.scaffold.KomiScaffold
+import zed.rainxch.core.presentation.components.television.televisionFocusArea
 import zed.rainxch.core.presentation.components.text.KomiText
 import zed.rainxch.core.presentation.components.text.KomiTextRole
 import zed.rainxch.core.presentation.layout.withoutBottom
@@ -107,7 +108,7 @@ private fun FeedScreen(
         }
 
     KomiScaffold(
-        modifier = Modifier.testTag(KomiTestTags.SCREEN_EXPLORE),
+        modifier = Modifier.testTag(KomiTestTags.SCREEN_EXPLORE).televisionFocusArea(),
         topBar = {
             KomiTopBar(
                 title = stringResource(Res.string.feed_masthead_title),

@@ -1,6 +1,7 @@
 package zed.rainxch.core.presentation.components.lists
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -12,8 +13,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -50,8 +51,8 @@ import zed.rainxch.core.presentation.components.icon.KomiIcon
 import zed.rainxch.core.presentation.components.inputs.KomiSwitch
 import zed.rainxch.core.presentation.components.text.KomiText
 import zed.rainxch.core.presentation.components.text.KomiTextRole
-import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
 import zed.rainxch.core.presentation.locals.LocalPersonality
+import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
 import zed.rainxch.core.presentation.personality.ClassicPersonality
 import zed.rainxch.core.presentation.personality.MangaPersonality
 import zed.rainxch.core.presentation.personality.classicPersonality
@@ -186,11 +187,12 @@ fun KomiListRow(
     val titleColor =
         when {
             destructive -> colors.error
+            tv && focused -> colors.onPrimaryContainer
             selected && !isManga -> colors.onPrimaryContainer
             else -> colors.onSurface
         }
     val subtitleColor =
-        if (selected && !isManga) colors.onPrimaryContainer else colors.onSurfaceVariant
+        if ((selected && !isManga) || (tv && focused)) colors.onPrimaryContainer else colors.onSurfaceVariant
     val clickModifier =
         when {
             onClick == null && onLongClick == null -> {
@@ -208,7 +210,13 @@ fun KomiListRow(
             }
 
             else -> {
-                Modifier.combinedClickable(enabled = enabled, onLongClick = onLongClick, onClick = onClick ?: {})
+                Modifier.combinedClickable(
+                    interactionSource = if (tv) interaction else null,
+                    indication = LocalIndication.current,
+                    enabled = enabled,
+                    onLongClick = onLongClick,
+                    onClick = onClick ?: {},
+                )
             }
         }
     Row(
@@ -217,7 +225,7 @@ fun KomiListRow(
                 .fillMaxWidth()
                 .then(if (isManga) Modifier.inkFocusRing(focused = { focused }, color = colors.primary) else Modifier)
                 .then(if (!isManga) Modifier.clip(RoundedCornerShape(shape.cornerSmall)) else Modifier)
-                .then(rowFill(selected, hovered, isManga, colors.surfaceVariant, colors.primaryContainer))
+                .then(rowFill(selected || (tv && focused), hovered, isManga, colors.surfaceVariant, colors.primaryContainer))
                 .then(rowDivider(showDivider, isManga, icon != null, colors.outline, colors.outlineVariant))
                 .then(selectionBar(selected && isManga, colors.primary))
                 .then(clickModifier)

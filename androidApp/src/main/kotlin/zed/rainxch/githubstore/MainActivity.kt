@@ -55,6 +55,11 @@ class MainActivity : ComponentActivity() {
     private var localNetworkPromptedFor = emptySet<String>()
     private val localNetworkPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
+    private val isTelevision: Boolean
+        get() =
+            (resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION ||
+                packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         enableEdgeToEdge()
@@ -62,6 +67,10 @@ class MainActivity : ComponentActivity() {
         (shareManager as? AndroidShareManager)?.registerActivityResultLauncher(this)
 
         super.onCreate(savedInstanceState)
+
+        // Edge-to-edge TV layouts resize around IME insets instead of panning the activity.
+        @Suppress("DEPRECATION")
+        if (isTelevision) window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
         // Cancels draw requests until the real UI past the gate has composed, so no placeholder
         // frame is rendered.
@@ -109,9 +118,7 @@ class MainActivity : ComponentActivity() {
             }
 
             App(
-                isTelevision =
-                    (resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION ||
-                        packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK),
+                isTelevision = isTelevision,
                 deepLinkUri = deepLinkUri,
                 onResolvedDarkTheme = { isDarkTheme ->
                     this@MainActivity.updateSystemBars(isDarkTheme)

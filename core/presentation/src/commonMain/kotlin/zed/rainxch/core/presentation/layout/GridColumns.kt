@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
 import kotlin.math.ceil
 
 private const val MAX_COLUMNS = 16
@@ -71,6 +72,8 @@ fun rememberWidthCappedGridCells(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     maxCardWidth: Dp = CardGridSpec.InfoMaxCardWidth,
 ): GridCells {
+    if (LocalTelevisionLayout.current) return GridCells.Fixed(1)
+
     val horizontal = contentPadding.calculateStartPadding(LocalLayoutDirection.current)
     return remember(maxCardWidth, horizontal) {
         WidthCappedGridCells(maxCardWidth, horizontal)
@@ -82,6 +85,8 @@ fun rememberWidthCappedStaggeredCells(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     maxCardWidth: Dp = CardGridSpec.InfoMaxCardWidth,
 ): StaggeredGridCells {
+    if (LocalTelevisionLayout.current) return StaggeredGridCells.Fixed(1)
+
     val horizontal = contentPadding.calculateStartPadding(LocalLayoutDirection.current)
     return remember(maxCardWidth, horizontal) {
         WidthCappedStaggeredCells(maxCardWidth, horizontal)

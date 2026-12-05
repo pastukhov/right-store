@@ -1,12 +1,19 @@
 package zed.rainxch.apps.presentation.components
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -22,6 +29,9 @@ import zed.rainxch.core.presentation.components.buttons.KomiIconButtonSize
 import zed.rainxch.core.presentation.components.overlays.KomiDropdown
 import zed.rainxch.core.presentation.components.overlays.KomiMenuItem
 import zed.rainxch.core.presentation.components.overlays.KomiMenuTone
+import zed.rainxch.core.presentation.components.overlays.KomiSheet
+import zed.rainxch.core.presentation.components.television.TelevisionAction
+import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
 import zed.rainxch.core.presentation.utils.rememberTapCooldown
 import zed.rainxch.githubstore.core.presentation.res.Res
 import zed.rainxch.githubstore.core.presentation.res.advanced_settings_open
@@ -41,6 +51,7 @@ import zed.rainxch.githubstore.core.presentation.res.error_with_message
 import zed.rainxch.githubstore.core.presentation.res.install
 import zed.rainxch.githubstore.core.presentation.res.installing
 import zed.rainxch.githubstore.core.presentation.res.open
+import zed.rainxch.githubstore.core.presentation.res.open_repository
 import zed.rainxch.githubstore.core.presentation.res.pre_release_badge
 import zed.rainxch.githubstore.core.presentation.res.ready_to_install
 import zed.rainxch.githubstore.core.presentation.res.uninstall
@@ -61,6 +72,17 @@ fun LibraryAppRow(
 ) {
     val app = appItem.installedApp
     val (status, tone) = appItem.status()
+    if (LocalTelevisionLayout.current) {
+        TelevisionLibraryAppRow(
+            appItem = appItem,
+            status = status,
+            onAction = onAction,
+            onOpenRepo = onOpenRepo,
+            modifier = modifier,
+        )
+        return
+    }
+
     LibraryRow(
         app =
             LibraryRowApp(
@@ -83,6 +105,52 @@ fun LibraryAppRow(
     ) {
         MainAction(appItem = appItem, onAction = onAction)
         AppMenu(appItem = appItem, onAction = onAction)
+    }
+}
+
+@Composable
+private fun TelevisionLibraryAppRow(
+    appItem: AppItem,
+    status: String,
+    onAction: (AppsAction) -> Unit,
+    onOpenRepo: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val app = appItem.installedApp
+    var actionsOpen by rememberSaveable { mutableStateOf(false) }
+    TelevisionAction(
+        title = app.appName,
+        subtitle = status,
+        onClick = { actionsOpen = true },
+        modifier = modifier,
+    )
+    if (actionsOpen) {
+        KomiSheet(onDismiss = { actionsOpen = false }, title = app.appName) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TelevisionAction(
+                    title = stringResource(Res.string.open_repository),
+                    onClick = {
+                        actionsOpen = false
+                        onOpenRepo()
+                    },
+                )
+                MainAction(appItem = appItem, onAction = { action ->
+                    actionsOpen = false
+                    onAction(action)
+                })
+                menuEntries(appItem).forEach { entry ->
+                    TelevisionAction(
+                        title = entry.label,
+                        icon = entry.icon,
+                        enabled = !appItem.isWorking,
+                        onClick = {
+                            actionsOpen = false
+                            menuAction(entry.id, appItem)?.let(onAction)
+                        },
+                    )
+                }
+            }
+        }
     }
 }
 

@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -56,6 +58,8 @@ import zed.rainxch.core.presentation.layout.currentWindowSize
 import zed.rainxch.core.presentation.layout.formFactorFor
 import zed.rainxch.core.presentation.layout.isCompact
 import zed.rainxch.core.presentation.locals.LocalPersonality
+import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
+import zed.rainxch.core.presentation.components.television.televisionFocusArea
 import zed.rainxch.core.presentation.personality.ClassicPersonality
 import zed.rainxch.core.presentation.personality.MangaPersonality
 import zed.rainxch.core.presentation.personality.classicPersonality
@@ -80,6 +84,11 @@ fun KomiSheet(
     footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (LocalTelevisionLayout.current) {
+        TelevisionSheet(onDismiss, modifier, title, dismissible, footer, content)
+        return
+    }
+
     val windowSize = currentWindowSize()
     val screenHeight = windowSize.height
     val resolved =
@@ -513,6 +522,45 @@ private fun ClassicCenterDialog(
                     footer()
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TelevisionSheet(
+    onDismiss: () -> Unit,
+    modifier: Modifier,
+    title: String?,
+    dismissible: Boolean,
+    footer: (@Composable () -> Unit)?,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = LocalPersonality.current.colors
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            dismissOnBackPress = dismissible,
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        Column(
+            modifier = modifier.fillMaxSize()
+                .background(colors.background)
+                .safeDrawingPadding()
+                .imePadding()
+                .padding(horizontal = 40.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            title?.let { KomiText(text = it, role = KomiTextRole.ScreenTitle, color = colors.onBackground) }
+
+            Column(
+                modifier = Modifier.fillMaxWidth().weight(1f)
+                    .televisionFocusArea().verticalScroll(rememberScrollState()),
+                content = content,
+            )
+            footer?.invoke()
         }
     }
 }

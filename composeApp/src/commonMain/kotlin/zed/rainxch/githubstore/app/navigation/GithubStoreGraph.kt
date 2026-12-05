@@ -5,6 +5,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 sealed interface GithubStoreGraph {
     @Serializable
+    data object TelevisionHome : GithubStoreGraph
+
+    @Serializable
     data object ExploreScreen : GithubStoreGraph
 
     @Serializable

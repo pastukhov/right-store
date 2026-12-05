@@ -85,6 +85,8 @@ import zed.rainxch.core.presentation.components.scaffold.KomiScaffold
 import zed.rainxch.core.presentation.components.surfaces.KomiSurface
 import zed.rainxch.core.presentation.components.text.KomiText
 import zed.rainxch.core.presentation.components.text.KomiTextRole
+import zed.rainxch.core.presentation.components.television.TelevisionInputAction
+import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
 import zed.rainxch.core.presentation.locals.LocalPersonality
 import zed.rainxch.core.presentation.layout.CardGridSpec
 import zed.rainxch.core.presentation.layout.rememberWidthCappedStaggeredCells
@@ -246,6 +248,7 @@ fun SearchScreen(
 ) {
     val colors = LocalPersonality.current.colors
     val focusRequester = remember { FocusRequester() }
+    val isTelevision = LocalTelevisionLayout.current
     val listState = rememberLazyStaggeredGridState()
 
     val currentState by rememberUpdatedState(state)
@@ -328,7 +331,7 @@ fun SearchScreen(
     }
 
     LaunchedEffect(Unit) {
-        if (state.query.isEmpty()) {
+        if (!isTelevision && state.query.isEmpty()) {
             focusRequester.requestFocus()
         }
     }
@@ -846,26 +849,37 @@ private fun SearchTopbar(
     state: SearchState,
     focusRequester: FocusRequester,
 ) {
+    val isTelevision = LocalTelevisionLayout.current
     KomiTopBar(
         title = stringResource(Res.string.bottom_nav_search_title),
         // The Desktop sidebar holds Search; on a phone it is pushed over a tab.
         onBack = if (isDesktop()) null else ({ onAction(SearchAction.OnNavigateBackClick) }),
         search = {
-            KomiTextField(
-                value = state.query,
-                onValueChange = { value ->
-                    onAction(SearchAction.OnSearchChange(value))
-                },
-                placeholder = stringResource(Res.string.search_repositories_hint),
-                leadingIcon = Icons.Rounded.Search,
-                onClear = { onAction(SearchAction.OnClearClick) },
-                keyboardType = KeyboardType.Text,
-                onCommit = { onAction(SearchAction.OnSearchImeClick) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester),
-                multiline = false
-            )
+            if (isTelevision) {
+                TelevisionInputAction(
+                    value = state.query,
+                    label = stringResource(Res.string.search_repositories_hint),
+                    onValueChange = { onAction(SearchAction.OnSearchChange(it)) },
+                    onFinish = { onAction(SearchAction.OnSearchImeClick) },
+                    autoFocus = true,
+                )
+            } else {
+                KomiTextField(
+                    value = state.query,
+                    onValueChange = { value ->
+                        onAction(SearchAction.OnSearchChange(value))
+                    },
+                    placeholder = stringResource(Res.string.search_repositories_hint),
+                    leadingIcon = Icons.Rounded.Search,
+                    onClear = { onAction(SearchAction.OnClearClick) },
+                    keyboardType = KeyboardType.Text,
+                    onCommit = { onAction(SearchAction.OnSearchImeClick) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester),
+                    multiline = false
+                )
+            }
         },
         actions = {
             FiltersButton(

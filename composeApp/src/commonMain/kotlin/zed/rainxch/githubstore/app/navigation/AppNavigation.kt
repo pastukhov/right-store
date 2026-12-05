@@ -1,5 +1,7 @@
 package zed.rainxch.githubstore.app.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -14,7 +16,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +29,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -48,11 +50,15 @@ import zed.rainxch.core.domain.model.repository.DiscoveryPlatform
 import zed.rainxch.core.presentation.components.adaptive.AdaptiveDetailArgs
 import zed.rainxch.core.presentation.components.adaptive.AdaptiveListDetailScaffold
 import zed.rainxch.core.presentation.components.adaptive.rememberAdaptiveListDetailState
+import zed.rainxch.core.presentation.components.bars.KomiTabCardState
+import zed.rainxch.core.presentation.components.bars.LocalTabCardSlot
 import zed.rainxch.core.presentation.locals.LocalAnimatedVisibilityScope
 import zed.rainxch.core.presentation.locals.LocalContentWidth
 import zed.rainxch.core.presentation.locals.LocalPersonality
 import zed.rainxch.core.presentation.locals.LocalScrollbarEnabled
 import zed.rainxch.core.presentation.locals.LocalSharedTransitionScope
+import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
+import zed.rainxch.core.presentation.personality.ClassicPersonality
 import zed.rainxch.details.presentation.DetailsRoot
 import zed.rainxch.details.presentation.about.AboutRoot
 import zed.rainxch.details.presentation.markdownviewer.MarkdownViewerRoot
@@ -89,9 +95,6 @@ import zed.rainxch.tweaks.presentation.hosttokens.HostTokensRoot
 import zed.rainxch.tweaks.presentation.licenses.LicensesRoot
 import zed.rainxch.tweaks.presentation.mirror.MirrorPickerRoot
 import zed.rainxch.tweaks.presentation.skipped.SkippedUpdatesRoot
-import zed.rainxch.core.presentation.components.bars.KomiTabCardState
-import zed.rainxch.core.presentation.components.bars.LocalTabCardSlot
-import zed.rainxch.core.presentation.personality.ClassicPersonality
 
 @Composable
 fun AppNavigation(
@@ -99,6 +102,7 @@ fun AppNavigation(
     isTelevision: Boolean,
     isScrollbarEnabled: Boolean,
     contentWidth: ContentWidth,
+    modifier: Modifier = Modifier,
 ) {
     val appsViewModel = koinViewModel<AppsViewModel>()
     val appsState by appsViewModel.state.collectAsStateWithLifecycle()
@@ -112,13 +116,18 @@ fun AppNavigation(
         LocalContentWidth provides contentWidth,
         LocalTelevisionLayout provides isTelevision,
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize().background(LocalPersonality.current.colors.background)) {
+        BoxWithConstraints(modifier = modifier.fillMaxSize().background(LocalPersonality.current.colors.background)) {
             val rail = maxWidth < 1140.dp
-            val frame = if (isTelevision) {
-                Modifier.padding(horizontal = maxWidth * 0.04f, vertical = maxHeight * 0.04f).tvFocusOutline()
-            } else {
-                Modifier
-            }
+            val currentEntry by navController.currentBackStackEntryAsState()
+            val televisionHome = currentEntry?.destination?.hasRoute<GithubStoreGraph.TelevisionHome>() == true
+            val frame =
+                if (isTelevision) {
+                    val inset = Modifier.padding(horizontal = maxWidth * 0.04f, vertical = maxHeight * 0.04f)
+                    val isLinking = currentEntry.getCurrentScreen() == GithubStoreGraph.AppsScreen && appsState.showLinkSheet
+                    if (televisionHome || isLinking) inset else inset.tvFocusOutline()
+                } else {
+                    Modifier
+                }
             Row(modifier = frame.fillMaxSize()) {
                 val desktopDrawerCurrent =
                     navController
@@ -126,7 +135,7 @@ fun AppNavigation(
                         .value
                         .getCurrentScreen()
 
-                if ((isDesktop() || isTelevision) && desktopDrawerCurrent != null) {
+                if (isDesktop() && desktopDrawerCurrent != null) {
                     val navigate: (GithubStoreGraph) -> Unit = { target ->
                         navController.navigate(target) {
                             popUpTo(GithubStoreGraph.ExploreScreen) {
@@ -136,16 +145,12 @@ fun AppNavigation(
                             restoreState = target != GithubStoreGraph.ExploreScreen
                         }
                     }
-                    if (isTelevision) {
-                        TelevisionNavigation(desktopDrawerCurrent, navigate)
-                    } else {
-                        DesktopSidebar(
-                            currentScreen = desktopDrawerCurrent,
-                            onNavigate = navigate,
-                            rail = rail,
-                            unreadAnnouncementsCount = announcementsUnreadCount,
-                        )
-                    }
+                    DesktopSidebar(
+                        currentScreen = desktopDrawerCurrent,
+                        onNavigate = navigate,
+                        rail = rail,
+                        unreadAnnouncementsCount = announcementsUnreadCount,
+                    )
                 }
 
                 Box(
@@ -184,9 +189,10 @@ fun AppNavigation(
                         val motion = LocalPersonality.current.motion
                         NavHost(
                             navController = navController,
-                            startDestination = GithubStoreGraph.ExploreScreen,
+                            startDestination = if (isTelevision) GithubStoreGraph.TelevisionHome else GithubStoreGraph.ExploreScreen,
                             modifier = Modifier.background(LocalPersonality.current.colors.background),
                             enterTransition = {
+                                if (isTelevision) return@NavHost EnterTransition.None
                                 val from = initialState.bottomNavIndex()
                                 val to = targetState.bottomNavIndex()
                                 if (from != null && to != null && from != to) {
@@ -203,6 +209,7 @@ fun AppNavigation(
                                 }
                             },
                             exitTransition = {
+                                if (isTelevision) return@NavHost ExitTransition.None
                                 val from = initialState.bottomNavIndex()
                                 val to = targetState.bottomNavIndex()
                                 if (from != null && to != null && from != to) {
@@ -216,15 +223,25 @@ fun AppNavigation(
                                 }
                             },
                             popEnterTransition = {
+                                if (isTelevision) return@NavHost EnterTransition.None
                                 fadeIn(motion.medium())
                             },
                             popExitTransition = {
+                                if (isTelevision) return@NavHost ExitTransition.None
                                 slideOutHorizontally(
                                     targetOffsetX = { it / 6 },
                                     animationSpec = motion.medium(),
                                 ) + fadeOut(motion.medium())
                             },
                         ) {
+                            composable<GithubStoreGraph.TelevisionHome> {
+                                TelevisionHome(
+                                    onNavigate = { destination ->
+                                        navController.navigate(destination) { launchSingleTop = true }
+                                    },
+                                )
+                            }
+
                             composable<GithubStoreGraph.ExploreScreen> {
                                 CompositionLocalProvider(
                                     LocalSharedTransitionScope provides this@SharedTransitionLayout,

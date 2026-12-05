@@ -44,6 +44,7 @@ import zed.rainxch.core.presentation.components.surfaces.KomiSurfaceElevation
 import zed.rainxch.core.presentation.components.text.KomiText
 import zed.rainxch.core.presentation.components.text.KomiTextRole
 import zed.rainxch.core.presentation.locals.LocalPersonality
+import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
 import zed.rainxch.core.presentation.personality.MangaPersonality
 import zed.rainxch.core.presentation.personality.classicPersonality
 import zed.rainxch.core.presentation.personality.manga.decoration.gridPaper
@@ -73,7 +74,7 @@ fun KomiScaffold(
     val tabCard = LocalTabCardSlot.current?.takeIf { !isManga }
     val scaffoldTopBar = topBar.takeIf { tabCard == null }
     val scaffoldFab = floatingActionButton.takeIf { tabCard == null }
-    val chrome = rememberScaffoldChrome(enabled = !isManga && scaffoldTopBar != null)
+    val chrome = rememberScaffoldChrome(enabled = !isManga && scaffoldTopBar != null && !LocalTelevisionLayout.current)
     // The FAB joins the action bar when there is one, instead of floating on its own.
     val fabInBar = chrome?.hasActionBar == true
 

@@ -24,6 +24,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
+import zed.rainxch.core.presentation.components.television.TelevisionAction
+import zed.rainxch.core.presentation.components.television.TelevisionInputAction
+import zed.rainxch.core.presentation.components.television.televisionFocusArea
+import zed.rainxch.apps.presentation.components.TelevisionLinkApp
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -72,6 +78,7 @@ import zed.rainxch.core.presentation.utils.ObserveAsEvents
 import zed.rainxch.core.presentation.utils.arrowKeyScroll
 import zed.rainxch.core.presentation.utils.formatLastChecked
 import zed.rainxch.githubstore.core.presentation.res.Res
+import zed.rainxch.githubstore.core.presentation.res.search_apps_hint
 import zed.rainxch.githubstore.core.presentation.res.add_by_link
 import zed.rainxch.githubstore.core.presentation.res.apps_section_in_progress
 import zed.rainxch.githubstore.core.presentation.res.apps_section_pending_installs
@@ -102,6 +109,7 @@ fun AppsRoot(
     onNavigateToStarredPicker: () -> Unit,
     viewModel: AppsViewModel = koinViewModel(),
     state: AppsState,
+    modifier: Modifier = Modifier,
 ) {
     val toastState = rememberKomiToastState()
     val coroutineScope = rememberCoroutineScope()
@@ -142,25 +150,39 @@ fun AppsRoot(
         }
     }
 
-    AppsScreen(
-        state = state,
-        onAction = { action ->
-            when (action) {
-                AppsAction.OnNavigateBackClick -> {
-                    onNavigateBack()
-                }
-
-                AppsAction.OnAddFromStarredClick -> {
-                    onNavigateToStarredPicker()
-                }
-
-                else -> {
-                    viewModel.onAction(action)
-                }
+    val isTelevision = LocalTelevisionLayout.current
+    val libraryStateHolder = rememberSaveableStateHolder()
+    if (isTelevision && state.showLinkSheet) {
+        KomiScaffold(modifier = modifier, toastState = toastState) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                TelevisionLinkApp(state = state, onAction = viewModel::onAction)
             }
-        },
-        toastState = toastState,
-    )
+        }
+        return
+    }
+
+    libraryStateHolder.SaveableStateProvider("library") {
+        AppsScreen(
+            state = state,
+            onAction = { action ->
+                when (action) {
+                    AppsAction.OnNavigateBackClick -> {
+                        onNavigateBack()
+                    }
+
+                    AppsAction.OnAddFromStarredClick -> {
+                        onNavigateToStarredPicker()
+                    }
+
+                    else -> {
+                        viewModel.onAction(action)
+                    }
+                }
+            },
+            toastState = toastState,
+            modifier = modifier,
+        )
+    }
 
     if (state.showLinkSheet) {
         LinkAppBottomSheet(
@@ -214,11 +236,14 @@ fun AppsScreen(
     state: AppsState,
     onAction: (AppsAction) -> Unit,
     toastState: KomiToastState,
+    modifier: Modifier = Modifier,
 ) {
     val colors = LocalPersonality.current.colors
     // Classic's tab card holds the search field; elsewhere it stays above the list.
     val searchInCard = LocalTabCardSlot.current != null
+    val isTelevision = LocalTelevisionLayout.current
     KomiScaffold(
+        modifier = modifier,
         topBar = {
             AppsTopbar(
                 onAction = onAction,
@@ -231,7 +256,7 @@ fun AppsScreen(
                     },
             )
         },
-        floatingActionButton = {
+        floatingActionButton = if (isTelevision) null else ({
             KomiFab(
                 icon = Icons.Rounded.Add,
                 contentDescription = stringResource(Res.string.add_by_link),
@@ -239,7 +264,7 @@ fun AppsScreen(
                     onAction(AppsAction.OnAddByLinkClick)
                 },
             )
-        },
+        }),
         toastState = toastState,
     ) { innerPadding ->
         KomiPullToRefresh(
@@ -253,9 +278,24 @@ fun AppsScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 Column(
-                    modifier = Modifier.fillMaxHeight(),
+                    modifier = Modifier.fillMaxHeight().televisionFocusArea(),
                 ) {
-                    if (!searchInCard) {
+                    if (isTelevision) {
+                        TelevisionAction(
+                            title = stringResource(Res.string.add_by_link),
+                            onClick = { onAction(AppsAction.OnAddByLinkClick) },
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        )
+                    }
+
+                    if (isTelevision) {
+                        TelevisionInputAction(
+                            value = state.searchQuery,
+                            label = stringResource(Res.string.search_apps_hint),
+                            onValueChange = { onAction(AppsAction.OnSearchChange(it)) },
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        )
+                    } else if (!searchInCard) {
                         AppsSearchField(
                             query = state.searchQuery,
                             onAction = onAction,

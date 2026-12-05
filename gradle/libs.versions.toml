@@ -68,8 +68,8 @@ compose-rules = "0.6.0"
 flatpak-gradle-generator = "1.8.0"
 
 projectApplicationId = "io.github.pastukhov.rightstore"
-projectVersionName = "1.9.7"
-projectVersionCode = "26"
+projectVersionName = "1.9.8"
+projectVersionCode = "27"
 projectMinSdkVersion = "26"
 projectTargetSdkVersion = "37"
 projectCompileSdkVersion = "37"
@@ -101,6 +101,7 @@ kotlinx-collections-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collec
 
 # Compose
 jetbrains-compose-navigation = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "navigation-compose" }
+jetbrains-navigationevent-compose = { module = "org.jetbrains.androidx.navigationevent:navigationevent-compose", version = "1.1.0" }
 
 # Koin
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }

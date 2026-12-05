@@ -29,6 +29,7 @@ import zed.rainxch.core.presentation.components.discovery.DiscoverySearchButton
 import zed.rainxch.core.presentation.components.overlays.KomiToastState
 import zed.rainxch.core.presentation.components.overlays.rememberKomiToastState
 import zed.rainxch.core.presentation.components.scaffold.KomiScaffold
+import zed.rainxch.core.presentation.components.television.televisionFocusArea
 import zed.rainxch.core.presentation.layout.withoutBottom
 import zed.rainxch.core.presentation.utils.ObserveAsEvents
 import zed.rainxch.githubstore.core.presentation.res.Res
@@ -91,6 +92,7 @@ private fun HomeScreen(
     val chips = ChartTab.entries.map { DiscoveryChip(id = it.name, label = it.label()) }.toImmutableList()
 
     KomiScaffold(
+        modifier = Modifier.televisionFocusArea(),
         topBar = {
             KomiTopBar(
                 title = stringResource(Res.string.home_masthead_title),

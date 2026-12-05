@@ -1,72 +1,81 @@
 package zed.rainxch.githubstore.app.navigation
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Rect
-import kotlinx.coroutines.launch
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.focus.FocusTargetModifierNode
 import androidx.compose.ui.focus.Focusability
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.getFocusedRect
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import zed.rainxch.core.presentation.components.icon.KomiIcon
+import zed.rainxch.core.presentation.components.television.TelevisionAction
 import zed.rainxch.core.presentation.components.text.KomiText
 import zed.rainxch.core.presentation.components.text.KomiTextRole
 import zed.rainxch.core.presentation.locals.LocalPersonality
+import zed.rainxch.githubstore.core.presentation.res.Res
+import zed.rainxch.githubstore.core.presentation.res.app_name
 
 @Composable
-internal fun TelevisionNavigation(current: GithubStoreGraph, onNavigate: (GithubStoreGraph) -> Unit) {
+internal fun TelevisionHome(
+    onNavigate: (GithubStoreGraph) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val items = remember { BottomNavigationUtils.items() }
     val requesters = remember(items) { List(items.size) { FocusRequester() } }
+    var selected by rememberSaveable { mutableIntStateOf(0) }
     val colors = LocalPersonality.current.colors
     Column(
-        modifier = Modifier.width(164.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(end = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 42.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
     ) {
+        KomiText(
+            text = stringResource(Res.string.app_name),
+            role = KomiTextRole.ScreenTitle,
+            color = colors.onBackground,
+            modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(bottom = 12.dp),
+        )
         items.forEachIndexed { index, item ->
-            val selected = current::class == item.screen::class
-            val color = if (selected) colors.onPrimaryContainer else colors.onSurface
-            Row(
-                modifier = Modifier
-                    .focusRequester(requesters[index])
-                    .focusProperties {
-                        up = requesters.getOrNull(index - 1) ?: FocusRequester.Cancel
-                        down = requesters.getOrNull(index + 1) ?: FocusRequester.Cancel
-                    }
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (selected) colors.primaryContainer else colors.surface)
-                    .selectable(selected, role = Role.Tab, onClick = { if (!selected) onNavigate(item.screen) })
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                KomiIcon(if (selected) item.iconFilled else item.iconOutlined, null, Modifier.size(24.dp), tint = color)
-                KomiText(stringResource(item.titleRes), role = KomiTextRole.ItemTitle, color = color)
-            }
+            TelevisionAction(
+                title = stringResource(item.titleRes),
+                icon = item.iconOutlined,
+                onClick = { onNavigate(item.screen) },
+                onFocus = { selected = index },
+                modifier =
+                    Modifier
+                        .widthIn(max = 600.dp)
+                        .focusRequester(requesters[index])
+                        .focusProperties {
+                            up = requesters.getOrNull(index - 1) ?: FocusRequester.Cancel
+                            down = requesters.getOrNull(index + 1) ?: FocusRequester.Cancel
+                            left = FocusRequester.Cancel
+                            right = FocusRequester.Cancel
+                        },
+            )
         }
     }
-    LaunchedEffect(Unit) { requesters.first().requestFocus() }
+    LaunchedEffect(Unit) { requesters[selected].requestFocus() }
 }
 
 @Composable
@@ -75,7 +84,10 @@ internal fun Modifier.tvFocusOutline(): Modifier {
     return then(TvFocusOutline(colors.surface, colors.primary))
 }
 
-private data class TvFocusOutline(val surface: Color, val primary: Color) : ModifierNodeElement<TvFocusNode>() {
+private data class TvFocusOutline(
+    val surface: Color,
+    val primary: Color,
+) : ModifierNodeElement<TvFocusNode>() {
     override fun create() = TvFocusNode(surface, primary)
 
     override fun update(node: TvFocusNode) {
@@ -84,7 +96,11 @@ private data class TvFocusOutline(val surface: Color, val primary: Color) : Modi
     }
 }
 
-private class TvFocusNode(var surface: Color, var primary: Color) : DelegatingNode(), DrawModifierNode {
+private class TvFocusNode(
+    var surface: Color,
+    var primary: Color,
+) : DelegatingNode(),
+    DrawModifierNode {
     private val group = delegate(FocusTargetModifierNode(Focusability.Never))
 
     private var focusedRect by mutableStateOf<Rect?>(null)

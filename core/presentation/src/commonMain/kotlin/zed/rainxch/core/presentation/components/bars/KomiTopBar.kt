@@ -45,6 +45,7 @@ import zed.rainxch.core.presentation.components.buttons.KomiIconButton
 import zed.rainxch.core.presentation.components.text.KomiText
 import zed.rainxch.core.presentation.components.text.KomiTextRole
 import zed.rainxch.core.presentation.locals.LocalPersonality
+import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
 import zed.rainxch.core.presentation.locals.appLocale
 import zed.rainxch.core.presentation.personality.ClassicPersonality
 import zed.rainxch.core.presentation.personality.MangaPersonality
@@ -80,7 +81,10 @@ fun KomiTopBar(
     // Elsewhere Classic hands the back action and the actions to its KomiScaffold, which draws
     // them in a KomiActionBar at the bottom, so the top bar keeps only the title. A search field
     // keeps its actions beside it.
-    val scaffoldChrome = LocalScaffoldChrome.current?.takeIf { personality is ClassicPersonality && search == null }
+    val scaffoldChrome =
+        LocalScaffoldChrome.current?.takeIf {
+            personality is ClassicPersonality && search == null && !LocalTelevisionLayout.current
+        }
     if (scaffoldChrome != null) HandToScaffold(chrome = scaffoldChrome, onBack = onBack, actions = actions)
     val topBarBack: (@Composable () -> Unit)? =
         onBack?.takeIf { scaffoldChrome == null }?.let { back -> @Composable { TopBarBack(back) } }
