@@ -112,5 +112,5 @@ jobs:
           key CENTER
           sleep 1
           dump
-          grep -q 'text="About"' /tmp/rs.xml
+          grep -q 'text="App info"' /tmp/rs.xml || { echo "::error::After OK: $(labels)"; exit 1; }
           if grep -Fq 'Version, community, legal' /tmp/rs.xml; then echo "::error::OK did not open About"; exit 1; fi
