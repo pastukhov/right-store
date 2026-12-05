@@ -1,5 +1,6 @@
 package zed.rainxch.tweaks.presentation.components.sections
 
+import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
@@ -65,9 +66,10 @@ fun appearanceSectionContent(
 ) {
     val desktop = isDesktop()
     val displayModes = rememberDisplayModeOptions()
-    val amoledVisible = showsAmoledToggle(state.selectedPersonality, state.isDarkTheme)
+    val personality = if (LocalTelevisionLayout.current) AppPersonality.CLASSIC else state.selectedPersonality
+    val amoledVisible = showsAmoledToggle(personality, state.isDarkTheme)
     SettingsGroup(modifier = modifier) {
-        when (state.selectedPersonality) {
+        when (personality) {
             AppPersonality.MANGA -> {
                 SettingsRow(
                     title = stringResource(Res.string.appearance_section_paper),

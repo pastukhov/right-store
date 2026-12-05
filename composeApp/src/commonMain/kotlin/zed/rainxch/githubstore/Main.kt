@@ -42,6 +42,7 @@ import zed.rainxch.profile.presentation.whatsnew.WhatsNewViewModel
 
 @Composable
 fun App(
+    isTelevision: Boolean = false,
     deepLinkUri: String? = null,
     onDeepLinkConsumed: () -> Unit = {},
     onResolvedDarkTheme: (Boolean) -> Unit = {},
@@ -112,7 +113,7 @@ fun App(
     LaunchedEffect(resolvedDarkTheme) { onResolvedDarkTheme(resolvedDarkTheme) }
 
     val personality =
-        when (mainState.personality) {
+        when (if (isTelevision) AppPersonality.CLASSIC else mainState.personality) {
             AppPersonality.MANGA -> {
                 mangaPersonality(
                     paper = mainState.mangaPaper.toMangaPaper(),
@@ -136,6 +137,7 @@ fun App(
     PersonalityTheme(personality, languageTag = mainState.appLanguageTag) {
         AppNavigation(
             navController = navController,
+            isTelevision = isTelevision,
             isScrollbarEnabled = mainState.isScrollbarEnabled,
             contentWidth = mainState.contentWidth,
         )

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -49,6 +50,7 @@ import zed.rainxch.core.presentation.components.icon.KomiIcon
 import zed.rainxch.core.presentation.components.inputs.KomiSwitch
 import zed.rainxch.core.presentation.components.text.KomiText
 import zed.rainxch.core.presentation.components.text.KomiTextRole
+import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
 import zed.rainxch.core.presentation.locals.LocalPersonality
 import zed.rainxch.core.presentation.personality.ClassicPersonality
 import zed.rainxch.core.presentation.personality.MangaPersonality
@@ -177,6 +179,7 @@ fun KomiListRow(
     val colors = personality.colors
     val shape = personality.shape
     val isManga = personality is MangaPersonality
+    val tv = LocalTelevisionLayout.current
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val focused by interaction.collectIsFocusedAsState()
@@ -218,6 +221,7 @@ fun KomiListRow(
                 .then(rowDivider(showDivider, isManga, icon != null, colors.outline, colors.outlineVariant))
                 .then(selectionBar(selected && isManga, colors.primary))
                 .then(clickModifier)
+                .then(if (tv) Modifier.heightIn(min = 68.dp) else Modifier)
                 .padding(
                     horizontal = if (isManga) 14.dp else 12.dp,
                     vertical = if (isManga) 12.dp else 10.dp,
@@ -239,7 +243,7 @@ fun KomiListRow(
         Column(modifier = Modifier.weight(1f)) {
             KomiText(
                 text = title,
-                role = if (strong) KomiTextRole.CardTitle else KomiTextRole.ItemTitle,
+                role = if (strong || tv) KomiTextRole.CardTitle else KomiTextRole.ItemTitle,
                 color = titleColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -250,7 +254,7 @@ fun KomiListRow(
                     text = it,
                     role = KomiTextRole.Body,
                     color = subtitleColor,
-                    maxLines = 1,
+                    maxLines = if (tv) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

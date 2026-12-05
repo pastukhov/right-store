@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -95,6 +96,7 @@ import zed.rainxch.core.presentation.personality.ClassicPersonality
 @Composable
 fun AppNavigation(
     navController: NavHostController,
+    isTelevision: Boolean,
     isScrollbarEnabled: Boolean,
     contentWidth: ContentWidth,
 ) {
@@ -108,36 +110,47 @@ fun AppNavigation(
     CompositionLocalProvider(
         LocalScrollbarEnabled provides isScrollbarEnabled,
         LocalContentWidth provides contentWidth,
+        LocalTelevisionLayout provides isTelevision,
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize().background(LocalPersonality.current.colors.background)) {
             val rail = maxWidth < 1140.dp
-            Row(modifier = Modifier.fillMaxSize()) {
+            val frame = if (isTelevision) {
+                Modifier.padding(horizontal = maxWidth * 0.04f, vertical = maxHeight * 0.04f).tvFocusOutline()
+            } else {
+                Modifier
+            }
+            Row(modifier = frame.fillMaxSize()) {
                 val desktopDrawerCurrent =
                     navController
                         .currentBackStackEntryAsState()
                         .value
                         .getCurrentScreen()
 
-                if (isDesktop() && desktopDrawerCurrent != null) {
-                    DesktopSidebar(
-                        currentScreen = desktopDrawerCurrent,
-                        onNavigate = { target ->
-                            navController.navigate(target) {
-                                popUpTo(GithubStoreGraph.ExploreScreen) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = target != GithubStoreGraph.ExploreScreen
+                if ((isDesktop() || isTelevision) && desktopDrawerCurrent != null) {
+                    val navigate: (GithubStoreGraph) -> Unit = { target ->
+                        navController.navigate(target) {
+                            popUpTo(GithubStoreGraph.ExploreScreen) {
+                                saveState = true
                             }
-                        },
-                        rail = rail,
-                        unreadAnnouncementsCount = announcementsUnreadCount,
-                    )
+                            launchSingleTop = true
+                            restoreState = target != GithubStoreGraph.ExploreScreen
+                        }
+                    }
+                    if (isTelevision) {
+                        TelevisionNavigation(desktopDrawerCurrent, navigate)
+                    } else {
+                        DesktopSidebar(
+                            currentScreen = desktopDrawerCurrent,
+                            onNavigate = navigate,
+                            rail = rail,
+                            unreadAnnouncementsCount = announcementsUnreadCount,
+                        )
+                    }
                 }
 
                 Box(
                     modifier =
-                        if (isDesktop()) {
+                        if (isDesktop() || isTelevision) {
                             Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
@@ -150,12 +163,12 @@ fun AppNavigation(
                     // Classic's tab card, after Chocola; Manga keeps its bottom bar and the desktop
                     // its sidebar.
                     val tabCardState = remember { KomiTabCardState() }
-                    val tabCard = tabCardState.takeIf { LocalPersonality.current is ClassicPersonality && !isDesktop() }
+                    val tabCard = tabCardState.takeIf { LocalPersonality.current is ClassicPersonality && !isDesktop() && !isTelevision }
                     val currentScreen =
                         navController.currentBackStackEntryAsState().value.getCurrentScreen()
                     val showBottomBar =
                         currentScreen != null &&
-                            !isDesktop() &&
+                            !isDesktop() && !isTelevision &&
                             BottomNavigationUtils
                                 .allowedScreens()
                                 .any { it.screen::class == currentScreen::class }

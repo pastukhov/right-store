@@ -38,6 +38,7 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import zed.rainxch.core.presentation.layout.WindowBreakpoints
+import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
 import zed.rainxch.core.presentation.locals.LocalPersonality
 
 @Composable
@@ -94,7 +95,7 @@ fun AdaptiveListDetailScaffold(
         val totalWidthDp = maxWidth.value
         val effectiveBreakpoint =
             maxOf(expandedBreakpointDp.toFloat(), (minListWidthDp + minDetailWidthDp).toFloat())
-        val isExpanded = totalWidthDp >= effectiveBreakpoint
+        val isExpanded = !LocalTelevisionLayout.current && totalWidthDp >= effectiveBreakpoint
         if (!isExpanded) {
             Box(modifier = Modifier.fillMaxSize()) { list(false) }
             return@BoxWithConstraints

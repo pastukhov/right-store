@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Wallpaper
+import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -54,23 +55,25 @@ fun AppearanceHeadline(
 ) {
     SettingsGroup(modifier = modifier) {
         Column(modifier = Modifier.padding(start = 15.dp, end = 15.dp, top = 16.dp, bottom = 17.dp)) {
-            HeadlineLabel(latin = "Personality", slot = TweaksDecorSlot.Personality)
-            Row(
-                modifier = Modifier.padding(top = 11.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                PersonalityTile(
-                    kind = AppPersonality.MANGA,
-                    selected = personality == AppPersonality.MANGA,
-                    onClick = { onPersonalitySelected(AppPersonality.MANGA) },
-                    modifier = Modifier.weight(1f),
-                )
-                PersonalityTile(
-                    kind = AppPersonality.CLASSIC,
-                    selected = personality == AppPersonality.CLASSIC,
-                    onClick = { onPersonalitySelected(AppPersonality.CLASSIC) },
-                    modifier = Modifier.weight(1f),
-                )
+            if (!LocalTelevisionLayout.current) {
+                HeadlineLabel(latin = "Personality", slot = TweaksDecorSlot.Personality)
+                Row(
+                    modifier = Modifier.padding(top = 11.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    PersonalityTile(
+                        kind = AppPersonality.MANGA,
+                        selected = personality == AppPersonality.MANGA,
+                        onClick = { onPersonalitySelected(AppPersonality.MANGA) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    PersonalityTile(
+                        kind = AppPersonality.CLASSIC,
+                        selected = personality == AppPersonality.CLASSIC,
+                        onClick = { onPersonalitySelected(AppPersonality.CLASSIC) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
 
             HeadlineLabel(latin = "Accent", slot = TweaksDecorSlot.Accent, modifier = Modifier.padding(top = 18.dp))
