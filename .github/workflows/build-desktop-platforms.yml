@@ -1,6 +1,7 @@
 name: Build Desktop Platform Installers
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - generate-installers
@@ -24,8 +25,6 @@ env:
 jobs:
   build-windows:
     runs-on: windows-latest
-    outputs:
-      windows-artifact-id: ${{ steps.upload-windows.outputs.artifact-id }}
 
     steps:
       - name: Checkout code
@@ -68,10 +67,6 @@ jobs:
 
       # Flatten .exe + .msi into a single directory so the uploaded artifact
       # zip contains them at the root (no `exe/` and `msi/` subdirectories).
-      # SignPath's artifact-configuration XML uses simple `*.exe` / `*.msi`
-      # globs at zip root; nested paths cause "Expected path to match exactly
-      # 1 item, but found 0" because upload-artifact@v4 strips the longest
-      # common prefix only, so multi-source paths preserve their tail dirs.
       - name: Stage Windows installers for upload
         run: |
           set -euo pipefail
@@ -93,8 +88,6 @@ jobs:
 
       # Portable build: zip the jpackage app-image (launcher + bundled JRE) so
       # users can unzip and run GitHub-Store.exe with no installer (#700). The
-      # launcher is unsigned — it ships as its own artifact and never passes
-      # through the SignPath job, which signs only the .exe/.msi installers.
       - name: Stage Windows portable (zip app-image)
         shell: pwsh
         run: |
@@ -118,80 +111,69 @@ jobs:
           retention-days: 30
           compression-level: 0
 
-  sign-windows:
-    name: Sign Windows installers (SignPath)
-    needs: build-windows
+  build-android:
     runs-on: ubuntu-latest
-    permissions:
-      id-token: write
-      contents: read
-      actions: write
-
     steps:
-      # Fail loudly if any SignPath config is missing instead of letting the
-      # action surface a generic auth/lookup error halfway through the run.
-      # Policy slug lives in a repo variable so swapping test-signing →
-      # release-signing once SignPath issues the prod cert is a one-click
-      # change in repo Settings, with no code edit needed.
-      - name: Verify SignPath configuration
+      - name: Check Android signing availability
+        id: signing
         env:
-          ORG_ID: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
-          POLICY_SLUG: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          KEYSTORE: ${{ secrets.RIGHT_STORE_ANDROID_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.RIGHT_STORE_ANDROID_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
-          missing=()
-          [ -n "${ORG_ID:-}" ] || missing+=("SIGNPATH_ORGANIZATION_ID (secret)")
-          [ -n "${API_TOKEN:-}" ] || missing+=("SIGNPATH_API_TOKEN (secret)")
-          [ -n "${POLICY_SLUG:-}" ] || missing+=("SIGNPATH_SIGNING_POLICY_SLUG (variable)")
-          if [ ${#missing[@]} -gt 0 ]; then
-            echo "::error::Missing SignPath configuration:"
-            printf '::error::  - %s\n' "${missing[@]}"
+          if [[ -z "$KEYSTORE" && -z "$KEYSTORE_PASSWORD" ]]; then
+            echo "::notice::Android signing secrets are unavailable. A locally signed APK can be attached separately."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          elif [[ -z "$KEYSTORE" || -z "$KEYSTORE_PASSWORD" ]]; then
+            echo "::error::Both Right Store Android signing secrets are required."
             exit 1
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
-          echo "Signing policy: ${POLICY_SLUG}"
-        shell: bash
 
-      # Pinned to the v2 release commit instead of @v2 so a force-push to the
-      # mutable tag (or a compromise of the SignPath org) cannot inject code
-      # into a job that holds id-token: write and the SignPath API token.
-      # When bumping, look up the new SHA via:
-      #   gh api repos/signpath/github-action-submit-signing-request/git/refs/tags/<tag>
-      - name: Submit signing request
-        uses: signpath/github-action-submit-signing-request@f6d04783b4569d051e0c80105fe66e82819d0092 # v3.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.signing.outputs.enabled == 'true'
+
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        if: steps.signing.outputs.enabled == 'true'
         with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: 'GitHub-Store'
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
-          artifact-configuration-slug: 'initial'
-          github-artifact-id: ${{ needs.build-windows.outputs.windows-artifact-id }}
-          wait-for-completion: true
-          output-artifact-directory: signed-artifacts
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
 
-      - name: Upload signed Windows installers
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: windows-installers-signed
-          path: signed-artifacts/*
-          if-no-files-found: error
-          retention-days: 30
-          compression-level: 0
+      - name: Build unsigned Android release
+        if: steps.signing.outputs.enabled == 'true'
+        run: |
+          sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
+          ./gradlew :androidApp:assembleRelease
 
-      # Remove the unsigned upload so only the SignPath-signed installers are
-      # downloadable from the run page and end up in the draft release.
-      # Without this, both windows-installers (unsigned) and
-      # windows-installers-signed coexist as 30-day artifacts.
-      - name: Delete unsigned Windows artifact
+      - name: Sign and verify APK
+        if: steps.signing.outputs.enabled == 'true'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ARTIFACT_ID: ${{ needs.build-windows.outputs.windows-artifact-id }}
-          REPO: ${{ github.repository }}
+          KEYSTORE: ${{ secrets.RIGHT_STORE_ANDROID_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.RIGHT_STORE_ANDROID_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
-          gh api -X DELETE "repos/${REPO}/actions/artifacts/${ARTIFACT_ID}"
-          echo "Deleted unsigned artifact id=${ARTIFACT_ID}"
-        shell: bash
+          umask 077
+          keystore=$(mktemp)
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$keystore"
+          version=$(sed -n 's/^projectVersionName = "\([^"]*\)"/\1/p' gradle/libs.versions.toml)
+          test -n "$version"
+          mkdir -p android-release
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          apk="android-release/Right-Store-$version.apk"
+          "$signer" sign --ks "$keystore" --ks-key-alias right-store \
+            --ks-pass env:KEYSTORE_PASSWORD --out "$apk" \
+            androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk
+          "$signer" verify "$apk"
+          rm -f "$apk.idsig"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.signing.outputs.enabled == 'true'
+        with:
+          name: android-release
+          path: android-release/*.apk
+          if-no-files-found: error
 
   build-macos:
     strategy:
@@ -646,7 +628,7 @@ jobs:
 
   release:
     name: Draft release with all installers
-    needs: [sign-windows, build-macos, build-linux]
+    needs: [build-windows, build-android, build-macos, build-linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -703,6 +685,10 @@ jobs:
             return 1
           }
 
+          while IFS= read -r f; do
+            stage "$f" "$(basename "$f")"
+          done < <(find artifacts/android-release -type f -name '*.apk' 2>/dev/null)
+
           windows_count=0
           windows_portable_count=0
           macos_x64_count=0
@@ -712,16 +698,13 @@ jobs:
           linux_appimage_count=0
           linux_arch_count=0
 
-          # Windows — names already unique (.exe, .msi). Files come from the
-          # signed artifact, not the raw build output, so they carry the
-          # SignPath Authenticode signature.
+          # Windows installers from the fork are unsigned.
           while IFS= read -r f; do
             [ -n "$f" ] || continue
             stage "$f" "$(basename "$f")" && windows_count=$((windows_count + 1)) || true
-          done < <(find artifacts/windows-installers-signed -type f \( -name '*.exe' -o -name '*.msi' \) 2>/dev/null)
+          done < <(find artifacts/windows-installers -type f \( -name '*.exe' -o -name '*.msi' \) 2>/dev/null)
 
-          # Windows portable — app-image zip from build-windows (unsigned, not
-          # routed through SignPath). Filename already carries version + arch.
+          # The portable archive filename already carries the version.
           while IFS= read -r f; do
             [ -n "$f" ] || continue
             stage "$f" "$(basename "$f")" && windows_portable_count=$((windows_portable_count + 1)) || true
@@ -802,7 +785,7 @@ jobs:
           fi
         shell: bash
 
-      - name: Create or update draft release
+      - name: Create a draft or attach missing release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.version.outputs.tag }}
@@ -810,28 +793,24 @@ jobs:
         run: |
           set -euo pipefail
           if gh release view "$TAG" >/dev/null 2>&1; then
-            # Release with this tag exists. Only clobber assets if it's still
-            # a DRAFT — we never silently overwrite assets on a published
-            # release. Operator must bump projectVersionName in
-            # gradle/libs.versions.toml to roll a new tag.
-            is_draft=$(gh release view "$TAG" --json isDraft -q '.isDraft')
-            if [ "$is_draft" = "true" ]; then
-              echo "Draft release $TAG already exists — replacing assets via --clobber..."
-              gh release upload "$TAG" release-files/* --clobber
-            else
-              echo "ERROR: release $TAG is already PUBLISHED."
-              echo "Refusing to clobber published assets."
-              echo
-              echo "If you intended to ship a new version, bump"
-              echo "projectVersionName in gradle/libs.versions.toml first,"
-              echo "then re-push to generate-installers."
+            # A published tag must refer to the commit that produced these assets.
+            refs=$(git ls-remote origin "refs/tags/$TAG" "refs/tags/$TAG^{}")
+            commit=$(awk 'END { print $1 }' <<< "$refs")
+            if [ -n "$commit" ] && [ "$commit" != "$GITHUB_SHA" ]; then
+              echo "::error::Release tag $TAG points to $commit; this run built $GITHUB_SHA."
               exit 1
             fi
+            existing_assets=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+            for file in release-files/*; do
+              if ! grep -Fxq "$(basename "$file")" <<< "$existing_assets"; then
+                gh release upload "$TAG" "$file"
+              fi
+            done
           else
-            echo "Creating new draft release $TAG..."
             gh release create "$TAG" \
+              --target "$GITHUB_SHA" \
               --draft \
-              --title "$VERSION" \
+              --title "Right Store $VERSION" \
               --generate-notes \
               release-files/*
           fi

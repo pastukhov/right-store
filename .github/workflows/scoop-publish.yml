@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   trigger-bucket:
+    if: github.repository == 'komi-store/komi-store'
     name: Trigger Scoop bucket update
     runs-on: ubuntu-latest
     steps:

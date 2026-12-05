@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   publish-msi:
+    if: github.repository == 'komi-store/komi-store'
     name: Publish MSI to WinGet
     runs-on: ubuntu-latest
     steps:

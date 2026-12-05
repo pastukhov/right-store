@@ -1,19 +1,13 @@
-# Distribution (maintainers)
+# Right Store releases
 
-Desktop installers are built by `.github/workflows/build-desktop-platforms.yml` on every push to the `generate-installers` branch. Its `release` job reads `projectVersionName` and creates the draft release `v<version>`.
+Run **Build Desktop Platform Installers** from the Actions tab on the commit to release, or push that commit to `generate-installers`. The workflow reads `projectVersionName` from `gradle/libs.versions.toml`, builds the platform packages, and creates a draft GitHub release named `v<version>`. It can add missing assets to a release for the same commit.
 
-## Windows signing (SignPath Foundation)
+Windows installers and the portable archive use the fork's unsigned build. macOS disk images and packages are built for Apple Silicon and Intel. Linux builds include Debian packages, AppImage and Arch packages.
 
-The `sign-windows` job runs after every push to `generate-installers`. The SignPath action is pinned to a commit SHA. Secrets: `SIGNPATH_API_TOKEN`, `SIGNPATH_ORGANIZATION_ID` (`1ecf111e-...`). The variable `SIGNPATH_SIGNING_POLICY_SLUG` is `test-signing` until the production certificate is issued, then `release-signing`. Project slug `GitHub-Store`, artifact configuration slug `initial`. The unsigned artifact is deleted after signing, so only `windows-installers-signed` reaches the draft release.
+## Android signing
 
-## WinGet
+For CI signing, add the repository Actions secrets `RIGHT_STORE_ANDROID_KEYSTORE` (base64-encoded PKCS#12 keystore with alias `right-store`) and `RIGHT_STORE_ANDROID_KEYSTORE_PASSWORD`. Reuse the same signing key for each Right Store release so Android accepts updates. Keep a private backup of the keystore and its password.
 
-`.github/workflows/winget-publish.yml` fires on `release: [released]` and uses `vedantmgoyal9/winget-releaser` to publish the MSI (`installers-regex: '\.msi$'`) as `zed.rainxch.githubstore`. The secret `WINGET_TOKEN` is a PAT with `Contents` and `Pull requests` write access on `komi-store/winget-pkgs` (a fork of `microsoft/winget-pkgs`). The workflow doesn't set `fork-user`; the action defaults it to the repository owner, `komi-store`.
+You can also build `:androidApp:assembleRelease`, sign and verify the resulting unsigned APK with Android SDK Build Tools, and attach it as `Right-Store-<version>.apk` to the release on the same commit.
 
-## Scoop
-
-`.github/workflows/scoop-publish.yml` fires on release (or by hand) and dispatches `komi-store-release` to `komi-store/komi-store-scoop-bucket` with the secret `SCOOP_BUCKET_TOKEN`.
-
-## macOS (Homebrew)
-
-The cask lives in the tap `komi-store/komi-store` (repository `homebrew-komi-store`): `brew install --cask komi-store`. The app is unsigned for now, so users run `xattr -dr com.apple.quarantine /Applications/Komi-Store.app` after installing. CI builds `.dmg` and `.pkg` on every push to `generate-installers`. On release, `.github/workflows/homebrew-tap-publish.yml` updates `Casks/komi-store.rb` in the tap with the secret `HOMEBREW_TAP_TOKEN`; it can also be run by hand for a given tag.
+Homebrew, Scoop, and WinGet workflows in this repository target the upstream distribution channels. The fork distributes its packages through GitHub Releases.
