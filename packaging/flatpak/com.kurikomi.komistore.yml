@@ -40,7 +40,7 @@ modules:
         only-arches:
           - aarch64
 
-  # Module 2: Build and install Komi Store
+  # Module 2: Build and install Right Store
   # (internal module name kept as `githubstore` — the /run/build/githubstore/
   #  offline-repo paths below depend on it; renaming would break the offline build)
   - name: githubstore

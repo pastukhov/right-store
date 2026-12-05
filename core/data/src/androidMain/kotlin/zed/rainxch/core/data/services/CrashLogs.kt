@@ -32,7 +32,7 @@ object CrashLogs {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val report =
             buildString {
-                appendLine("Komi Store crash report")
+                appendLine("Right Store crash report")
                 appendLine("time: ${Date()}")
                 appendLine("thread: ${thread.name}")
                 appendLine("package: ${context.packageName}")

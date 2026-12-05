@@ -58,9 +58,9 @@ object DiagnosticSession {
         val logFile = sessionLogFile(context)
         val bundle =
             buildString {
-                appendLine("Komi Store diagnostic bundle")
+                appendLine("Right Store diagnostic bundle")
                 appendLine("generated: ${OffsetDateTime.now().format(timestampFormat)}")
-                appendLine("app: Komi Store $appVersion")
+                appendLine("app: Right Store $appVersion")
                 appendLine("package: ${context.packageName}")
                 appendLine("device: ${Build.MANUFACTURER} ${Build.MODEL}")
                 appendLine("os: Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")

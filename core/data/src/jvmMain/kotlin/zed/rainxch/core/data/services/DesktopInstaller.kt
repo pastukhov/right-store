@@ -568,7 +568,7 @@ class DesktopInstaller(
         try {
             ProcessBuilder(
                 "notify-send",
-                "--app-name=Komi Store",
+                "--app-name=Right Store",
                 title,
                 message,
                 "-u",

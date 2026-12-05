@@ -37,7 +37,7 @@ object DesktopDeepLink {
             buildString {
                 append("Windows Registry Editor Version 5.00\r\n\r\n")
                 append("[HKEY_CURRENT_USER\\SOFTWARE\\Classes\\$SCHEME]\r\n")
-                append("@=\"URL:Komi Store Protocol\"\r\n")
+                append("@=\"URL:Right Store Protocol\"\r\n")
                 append("\"URL Protocol\"=\"\"\r\n\r\n")
                 append("[HKEY_CURRENT_USER\\SOFTWARE\\Classes\\$SCHEME\\DefaultIcon]\r\n")
                 append("@=\"${regEscape(iconValue)}\"\r\n\r\n")
@@ -97,7 +97,7 @@ object DesktopDeepLink {
             """
             [Desktop Entry]
             Type=Application
-            Name=Komi Store
+            Name=Right Store
             Exec="$exePath" %u
             Terminal=false
             MimeType=x-scheme-handler/$SCHEME;

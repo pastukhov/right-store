@@ -1,56 +1,22 @@
 <div align="center">
   <br/>
-  <img src="media-resources/app_icon.png" width="200" alt="Komi Store app icon" />
+  <img src="media-resources/app_icon.png" width="200" alt="Right Store app icon" />
 
-# Komi Store
+# Right Store
 
 </div>
-
-<p align="center">
- <a href="https://github.com/komi-store/komi-store/releases/latest">
-  <img src="https://api.github-store.org/v1/badge/komi-store/komi-store/downloads/5/2?label=Downloads%20:" alt="Downloads"/>
-</a>
-<a href="https://github.com/komi-store/komi-store/stargazers">
-  <img src="https://m3-markdown-badges.vercel.app/stars/3/2/komi-store/komi-store" alt="Stars"/>
-</a>
-<a href="https://github.com/komi-store/komi-store/releases/latest">
-  <img src="https://api.github-store.org/v1/badge/komi-store/komi-store/release/9/1?label=Latest%20version%20:" alt="Latest release"/>
-</a>
-</p>
-
-<table align="center">
-  <tr>
-    <td>
-      <a href="https://trendshift.io/repositories/22313" target="_blank"><img src="https://trendshift.io/api/badge/repositories/22313" alt="komi-store%2Fkomi-store | Trendshift" width="250" height="55" /></a>
-    </td>
-    <td>
-      <a href="https://hellogithub.com/en/repository/kurikomi-labs/komi-store" target="_blank"><img src="https://abroad.hellogithub.com/v1/widgets/recommend.svg?rid=a95f4a4830bc4a69b56f96ac7efaacf8&claim_uid=sOz1lfiG4ARQYIK&theme=dark" alt="Featured｜HelloGitHub" width="250" height="54" /></a>
-    </td>
-  </tr>
-</table>
 
 <div align="center">
 
 ## Project Overview 🗺️
 
-Komi Store is a cross-platform app store for releases on GitHub, Codeberg and other Forgejo or Gitea forges, designed to simplify discovering and installing open-source software.
+Right Store is a fork of [Komi Store](https://github.com/komi-store/komi-store) with political advocacy removed. It helps you discover and install open-source software from GitHub, Codeberg, and other forges running Forgejo or Gitea.
 
 </div>
 
 ---
 
-<div align="center">
-  <a href="https://github.com/Safouene1/support-palestine-banner/blob/master/Markdown-pages/Support.md">
-    <img src="https://raw.githubusercontent.com/Safouene1/support-palestine-banner/master/banner-project.svg" alt="Support Palestine" style="width: 100%;" />
-  </a>
-</div>
-
-> [!CAUTION]
-> Free and Open-Source Android is under threat. Google will turn Android into a locked-down platform, restricting your essential freedom to install apps of your choice. Make your voice heard – [keepandroidopen.org](https://keepandroidopen.org/).
-
-<p align="center">
-  <img src="media-resources/banner.jpeg" width="99%" />
-</p>
+Screenshots from the upstream app:
 
 | 1 | 2 | 3 | 4 | 5 | 6 |
 | --- | --- | --- | --- | --- | --- |
@@ -60,40 +26,10 @@ Komi Store is a cross-platform app store for releases on GitHub, Codeberg and ot
 
 ### Download
 
-<p>
-  <a href="https://github.com/komi-store/komi-store/releases">
-    <img src="https://i.ibb.co/q0mdc4Z/get-it-on-github.png" height="80" alt="Get it on GitHub" />
-  </a>
-  <a href="https://f-droid.org/en/packages/zed.rainxch.githubstore/">
-    <img src="https://f-droid.org/badge/get-it-on.png" height="80" alt="Get it on F-Droid" />
-  </a>
-</p>
+See [Right Store releases](https://github.com/pastukhov/right-store/releases) for published builds, or build the Android APK locally with `./gradlew :androidApp:assembleDebug`.
 
-> [!IMPORTANT]
-> **macOS Users:** You may see a warning that Apple cannot verify Komi Store. This happens because the app is distributed outside the App Store and is not notarized yet. Allow it via System Settings → Privacy & Security → Open Anyway, or run `xattr -dr com.apple.quarantine /Applications/Komi-Store.app` after installing.
+The Android package is `io.github.pastukhov.rightstore`.
 
-**Scoop**
-
-```powershell
-scoop bucket add komi-store https://github.com/komi-store/komi-store-scoop-bucket
-scoop install komi-store/komi-store
-```
-
-**WinGet**
-
-```powershell
-winget install zed.rainxch.githubstore
-```
-
-> [!TIP]
-> **macOS Users:** Install Komi Store with Homebrew.
-
-**Homebrew**
-
-```bash
-brew tap komi-store/komi-store
-brew install --cask komi-store
-```
 ---
 
 ### Features
@@ -111,7 +47,7 @@ brew install --cask komi-store
 
 ---
 
-### Team
+### Upstream team
 
 <table align="center">
   <tr>
@@ -172,7 +108,7 @@ brew install --cask komi-store
 
 ---
 
-### Join Community
+### Upstream community
 
 <p align="center">
   <a href="https://discord.komistore.app"><img src="https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord" /></a>
@@ -183,32 +119,14 @@ brew install --cask komi-store
 ---
 
 
-### APK Signing Certificate
-
-SHA-256:
-`B7:F2:8E:19:8E:48:C1:93:B0:38:C6:5D:92:DD:F7:BC:07:7B:0D:B5:9E:BC:9B:25:0A:6D:AC:48:C1:18:03:CA`
-
----
-
-### Business Inquiries
-
-Komi Store is open to partnerships, sponsorships, and integrations.
-
-If you're interested in working together, reach out:
-
-📧 **Email:** hello@komistore.app
-💬 **Discord:** [Join our community](https://discord.komistore.app)
-
----
-
 ### Disclaimer
 
-Komi Store only helps you discover and download release assets that are already published on
+Right Store only helps you discover and download release assets that are already published on
 GitHub, Codeberg and other forges by third‑party developers.
 The contents, safety, and behavior of those downloads are entirely the responsibility of their
 respective authors and distributors, not this project.
 
-By using Komi Store, you understand and agree that you install and run any downloaded software at
+By using Right Store, you understand and agree that you install and run any downloaded software at
 your own risk.
 This project does not review, validate, or guarantee that any installer is safe, free of malware, or
 fit for any particular purpose.

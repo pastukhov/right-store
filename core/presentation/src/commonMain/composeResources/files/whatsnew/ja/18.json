@@ -11,8 +11,7 @@
         "Homebrew で macOS にインストール: `brew install --cask github-store`。",
         "GitHub サインインは標準のウェブフロー — 8桁コード不要。",
         "設定と認証情報を KSafe 経由で AES-256-GCM 暗号化（Android はハードウェア Keystore）。初回起動時に移行。",
-        "GitHub 制限時用に fastly.jsdelivr.net ミラーを追加。",
-        "Keep Android Open 連合に参加 — バナーで説明。"
+        "GitHub 制限時用に fastly.jsdelivr.net ミラーを追加。"
       ]
     },
     {

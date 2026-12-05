@@ -32,7 +32,7 @@ object CrashReporter {
         }
 
         if (teed != null) {
-            println("=== Komi Store session ${Instant.now()} ===")
+            println("=== Right Store session ${Instant.now()} ===")
             println(
                 "OS=${DesktopOs.rawName} ${DesktopOs.version} " +
                     "(${System.getProperty("os.arch")})",
@@ -50,7 +50,7 @@ object CrashReporter {
     ) {
         val file = File(logDir, "crash-${timestamp()}.log")
         PrintWriter(file, Charsets.UTF_8).use { writer ->
-            writer.println("=== Komi Store crash ===")
+            writer.println("=== Right Store crash ===")
             writer.println("Time: ${Instant.now()}")
             writer.println("Thread: ${thread.name}")
             writer.println(

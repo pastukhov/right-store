@@ -255,7 +255,7 @@ class AutoUpdateWorker(
             NotificationCompat
                 .Builder(applicationContext, UPDATE_SERVICE_CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.stat_sys_download)
-                .setContentTitle("Komi Store")
+                .setContentTitle("Right Store")
                 .setContentText(message)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setOngoing(true)

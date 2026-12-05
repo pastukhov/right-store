@@ -11,8 +11,7 @@
         "macOS install via Homebrew tap: `brew install --cask github-store`.",
         "Sign in with GitHub uses the standard web flow — no 8-digit code.",
         "All prefs + credentials AES-256-GCM encrypted via KSafe (hardware-backed Keystore on Android). Migrates on first launch.",
-        "Added fastly.jsdelivr.net mirror for throttled GitHub.",
-        "Joined Keep Android Open coalition — banner explains why."
+        "Added fastly.jsdelivr.net mirror for throttled GitHub."
       ]
     },
     {

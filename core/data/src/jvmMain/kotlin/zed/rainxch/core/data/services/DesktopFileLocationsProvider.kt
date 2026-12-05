@@ -67,7 +67,7 @@ class DesktopFileLocationsProvider(
     }
 
     override fun userDownloadsDir(): String {
-        val appSubdirName = "Komi Store Downloads"
+        val appSubdirName = "Right Store Downloads"
         val downloadsDir =
             when (platform) {
                 Platform.WINDOWS -> {

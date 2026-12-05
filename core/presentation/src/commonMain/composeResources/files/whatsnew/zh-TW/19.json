@@ -24,7 +24,7 @@
         "Windows 11 標題欄現在與系統深色模式一致，不再保持刺眼的白色。",
         "透過 root 靜默安裝現在在 Android 14+ 上正確觸發 Magisk / KernelSU 許可權提示，而不是立即報告「無 root」；root 路徑在 libsu 之上重寫。",
         "將已安裝應用連結到 GitHub 倉庫時，若已安裝版本較舊，現在立即顯示「更新到 X」而非誤導性的「安裝 vX」直到下次更新檢查。",
-        "桌面側邊抽屜現在顯示真實的 Komi Store 標誌而非「G」佔位符。",
+        "桌面側邊抽屜現在顯示真實的 Right Store 標誌而非「G」佔位符。",
         "桌面內容寬度(Home、詳情、Auth)現在按視窗比例縮放 — 緊湊/寬/超寬適應顯示器尺寸，而非被限定為固定畫素寬度。",
         "Linux 桌面端在 glibc 2.42+ (Fedora 43、Ubuntu 26.04、Debian 13、Bazzite) 上啟動時不再崩潰 — AppImage、deb、rpm 和 Arch 構建現在繞過損壞的捆綁啟動器，直接啟動 JVM。"
       ]

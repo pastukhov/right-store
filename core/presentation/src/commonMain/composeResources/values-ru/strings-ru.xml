@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Komi Store</string>
+    <string name="app_name">Right Store</string>
 
     <string name="navigate_back">Назад</string>
     <string name="check_for_updates">Проверить обновления</string>
@@ -451,7 +451,7 @@
     <string name="update_check_enabled_title">Фоновая проверка обновлений</string>
     <string name="update_check_enabled_description">Периодически проверяет обновления в фоне. Отключи для экономии батареи — всегда можно проверить вручную из экрана деталей любого приложения.</string>
     <string name="battery_optimization_card_title">Разрешить обновления в фоне</string>
-    <string name="battery_optimization_card_description">Твоё устройство агрессивно завершает фоновые задачи. Исключи Komi Store из оптимизации батареи, чтобы запланированные проверки обновлений и тихая установка работали надёжно.</string>
+    <string name="battery_optimization_card_description">Твоё устройство агрессивно завершает фоновые задачи. Исключи Right Store из оптимизации батареи, чтобы запланированные проверки обновлений и тихая установка работали надёжно.</string>
     <string name="battery_optimization_card_open">Открыть настройки</string>
     <string name="battery_optimization_card_dismiss">Позже</string>
 
@@ -521,7 +521,7 @@
     <string name="downloads_cleared">Все загруженные пакеты удалены.</string>
     <string name="unable_to_verify_attestation">Не удалось проверить</string>
     <string name="details_attestation_verified_explainer">SHA-256 этого файла совпадает с аттестацией сборки, которую репозиторий опубликовал на GitHub, значит файл получен из собственной сборки репозитория.</string>
-    <string name="details_attestation_unverified_explainer">Komi Store не удалось сверить этот файл с аттестациями сборки репозитория. Само по себе это не делает его небезопасным.</string>
+    <string name="details_attestation_unverified_explainer">Right Store не удалось сверить этот файл с аттестациями сборки репозитория. Само по себе это не делает его небезопасным.</string>
 
     <string name="recent_searches">Недавние поиски</string>
     <string name="clear_all_history">Очистить всё</string>
@@ -570,7 +570,7 @@
     <string name="variant_picker_stale_title">Вариант изменился — выбери снова</string>
     <string name="variant_picker_stale_was">Было: %1$s</string>
     <string name="variant_picker_auto_title">Автоматически</string>
-    <string name="variant_picker_auto_subtitle">Пусть Komi Store сам выберет лучший вариант для твоего устройства</string>
+    <string name="variant_picker_auto_subtitle">Пусть Right Store сам выберет лучший вариант для твоего устройства</string>
     <string name="markdown_alert_note">Примечание</string>
     <string name="markdown_alert_tip">Совет</string>
     <string name="markdown_alert_important">Важно</string>
@@ -729,7 +729,7 @@
     <string name="external_import_installer_fdroid">F-Droid</string>
     <string name="external_import_installer_browser">Браузер</string>
     <string name="external_import_installer_sideload">Sideload</string>
-    <string name="external_import_installer_self">Komi Store</string>
+    <string name="external_import_installer_self">Right Store</string>
     <string name="external_import_installer_unknown">Неизвестный источник</string>
     <string name="external_import_undo_linked">%1$s связано.</string>
     <string name="external_import_undo_skipped">%1$s пропущено.</string>
@@ -967,7 +967,7 @@
     <string name="import_summary_collapse">Скрыть детали</string>
     <string name="import_summary_expand">Показать детали</string>
     <string name="import_summary_failed">%1$d не удалось</string>
-    <string name="import_summary_format_native">Komi Store</string>
+    <string name="import_summary_format_native">Right Store</string>
     <string name="import_summary_format_obtainium">Obtainium</string>
     <string name="import_summary_imported">%1$d импортировано</string>
     <string name="import_summary_non_github">%1$d не GitHub</string>
@@ -975,7 +975,7 @@
     <string name="import_summary_not_installed">%1$d нет на этом телефоне</string>
     <string name="import_summary_not_installed_caption">Импортируются только приложения, которые уже есть на этом телефоне. Установите остальные и импортируйте файл ещё раз.</string>
     <string name="import_summary_title">Результаты импорта — %1$s</string>
-    <string name="import_summary_unknown_caption">Это не похоже на экспорт Komi Store или Obtainium. Вот начало файла:</string>
+    <string name="import_summary_unknown_caption">Это не похоже на экспорт Right Store или Obtainium. Вот начало файла:</string>
     <string name="import_summary_unknown_format">Не удалось прочитать этот файл</string>
     <string name="installer_attribution_custom_apply">Применить</string>
     <string name="installer_attribution_custom_error">Используй корректное имя Android-пакета (например, com.example.installer)</string>
@@ -1162,7 +1162,7 @@
     <string name="host_tokens_validation_host_required">Требуется хост</string>
     <string name="host_tokens_validation_token_required">Требуется токен</string>
     <string name="host_tokens_validation_token_short">Токен слишком короткий</string>
-    <string name="menubar_help_about">О Komi Store</string>
+    <string name="menubar_help_about">О Right Store</string>
     <string name="menubar_help_feedback">Отправить отзыв…</string>
     <string name="menubar_help_licenses">Лицензии открытого ПО</string>
     <string name="menubar_file_menu">Файл</string>
@@ -1232,7 +1232,7 @@
     <string name="translation_provider_deepl">DeepL</string>
     <string name="translation_provider_libre">LibreTranslate</string>
     <string name="translation_provider_microsoft">Microsoft</string>
-    <string name="tweaks_app_info_app_name">Komi Store</string>
+    <string name="tweaks_app_info_app_name">Right Store</string>
     <string name="tweaks_app_info_licenses_subtitle">Библиотеки, используемые в приложении.</string>
     <string name="tweaks_app_info_licenses_title">Лицензии открытого ПО</string>
     <string name="tweaks_app_info_privacy_policy_subtitle">Открыть на github-store.org.</string>
@@ -1286,7 +1286,7 @@
     <string name="tweaks_install_method_desktop_empty_title">Способ установки доступен только на Android</string>
     <string name="tweaks_language_intro_body">Приложение перезапустится при смене языка.</string>
     <string name="tweaks_licenses_intro_body">Нажми на любую запись, чтобы открыть её страницу проекта.</string>
-    <string name="tweaks_licenses_intro_title">Komi Store построен на этих библиотеках.</string>
+    <string name="tweaks_licenses_intro_title">Right Store построен на этих библиотеках.</string>
     <string name="tweaks_licenses_title">Лицензии открытого ПО</string>
     <string name="tweaks_privacy_browsing_history_section">История просмотров</string>
     <string name="tweaks_privacy_clear_viewed_body">Забыть, какие репо ты уже открывал.</string>
@@ -1464,7 +1464,7 @@
     <string name="sidebar_nav_search_jp">検索</string>
     <string name="sidebar_nav_you_jp">あなた</string>
     <string name="sidebar_platform_jp">対応</string>
-    <string name="feed_masthead_title">Komi Store</string>
+    <string name="feed_masthead_title">Right Store</string>
     <string name="feed_masthead_title_accent">Store</string>
     <string name="platform_section_ios">iOS</string>
     <string name="paper_nord">Nord</string>

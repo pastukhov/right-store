@@ -7,10 +7,22 @@ import zed.rainxch.core.domain.model.announcement.AnnouncementIconHint
 import zed.rainxch.core.domain.model.announcement.AnnouncementSeverity
 import kotlin.time.Instant
 
+private val campaignPattern =
+    Regex(
+        """(?<![\p{L}\p{N}])""" +
+            """(?:(?:free|support)[\s_-]+palestine|свободу\s+палестине|keep[\s_-]+android[\s_-]+open|keepandroidopen\.org)""" +
+            """(?![\p{L}\p{N}])""",
+        RegexOption.IGNORE_CASE,
+    )
+
 fun AnnouncementDto.toDomain(
     fullLocale: String,
     primaryLocale: String,
 ): Announcement? {
+    val defaultContent = sequenceOf(id, title, body, ctaUrl, ctaLabel)
+    val localizedContent = i18n.values.asSequence().flatMap { sequenceOf(it.title, it.body, it.ctaUrl, it.ctaLabel) }
+    if ((defaultContent + localizedContent).filterNotNull().any(campaignPattern::containsMatchIn)) return null
+
     val publishedInstant = publishedAt.parseInstantOrNull() ?: return null
     val expiresInstant = expiresAt?.parseInstantOrNull()
 

@@ -11,8 +11,7 @@
         "Installation macOS via Homebrew : `brew install --cask github-store`.",
         "Connexion GitHub utilise le flux web standard — plus de code à 8 chiffres.",
         "Préférences et identifiants chiffrés AES-256-GCM via KSafe (Keystore matériel sur Android). Migration au premier lancement.",
-        "Mirror fastly.jsdelivr.net ajouté pour GitHub limité.",
-        "Rejoint la coalition Keep Android Open — bannière l'explique."
+        "Mirror fastly.jsdelivr.net ajouté pour GitHub limité."
       ]
     },
     {

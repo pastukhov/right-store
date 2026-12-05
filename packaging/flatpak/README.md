@@ -1,4 +1,4 @@
-# Flatpak Packaging for Komi Store
+# Flatpak Packaging for Right Store
 
 ## Sandbox limitations
 

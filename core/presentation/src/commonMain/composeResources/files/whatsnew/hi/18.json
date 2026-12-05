@@ -11,8 +11,7 @@
         "Homebrew से macOS इंस्टॉल: `brew install --cask github-store`।",
         "GitHub साइन-इन मानक वेब फ्लो का उपयोग करता है — 8-अंकीय कोड नहीं।",
         "प्राथमिकताएँ और क्रेडेंशियल KSafe से AES-256-GCM एन्क्रिप्टेड (Android पर हार्डवेयर Keystore)। पहली बार चलाने पर माइग्रेशन।",
-        "सीमित GitHub के लिए fastly.jsdelivr.net मिरर जोड़ा।",
-        "Keep Android Open गठबंधन में शामिल — बैनर बताता है।"
+        "सीमित GitHub के लिए fastly.jsdelivr.net मिरर जोड़ा।"
       ]
     },
     {

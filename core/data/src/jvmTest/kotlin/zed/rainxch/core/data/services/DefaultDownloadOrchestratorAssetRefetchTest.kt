@@ -82,7 +82,7 @@ class DefaultDownloadOrchestratorAssetRefetchTest {
             repoOwner = "illumiat",
             repoName = "komi-store",
             asset = oldAsset(),
-            displayAppName = "Komi Store",
+            displayAppName = "Right Store",
             installPolicy = InstallPolicy.DeferUntilUserAction,
             releaseTag = OLD_TAG,
         )

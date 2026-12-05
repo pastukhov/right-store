@@ -35,7 +35,7 @@ private fun mangaKicker(slot: TweaksDecorSlot): String =
     when (slot) {
         TweaksDecorSlot.Settings -> "設定 · SETTINGS"
         TweaksDecorSlot.SettingsNavTitle -> "設定"
-        TweaksDecorSlot.Footer -> "― 設定 · komi store ―"
+        TweaksDecorSlot.Footer -> "― 設定 · right store ―"
         TweaksDecorSlot.LookAndFeel -> "外観"
         TweaksDecorSlot.Connectivity -> "接続"
         TweaksDecorSlot.InstallsUpdates -> "導入"

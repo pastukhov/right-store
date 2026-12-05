@@ -1,5 +1,5 @@
 #!/bin/bash
-# Komi Store Flatpak launcher script
+# Right Store Flatpak launcher script
 # Launches the uber JAR with the bundled JetBrains Runtime
 
 export JAVA_HOME=/app/jre

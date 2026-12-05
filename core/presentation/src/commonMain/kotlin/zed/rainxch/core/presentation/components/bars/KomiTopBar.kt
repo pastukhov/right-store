@@ -366,7 +366,7 @@ private fun TopBarBack(onBack: () -> Unit) {
 @Composable
 private fun PreviewMasthead() {
     KomiTopBar(
-        title = "Komi Store",
+        title = "Right Store",
         titleAccent = "Store",
         subtitle = "発見 · DISCOVER APPS",
         leading = {

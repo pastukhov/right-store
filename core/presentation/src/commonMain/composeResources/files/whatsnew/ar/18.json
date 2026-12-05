@@ -11,8 +11,7 @@
         "تثبيت macOS عبر Homebrew: `brew install --cask github-store`.",
         "تسجيل الدخول إلى GitHub يستخدم تدفق الويب القياسي — بدون رمز 8 أرقام.",
         "التفضيلات والاعتمادات مشفّرة AES-256-GCM عبر KSafe (Keystore عتادي على Android). انتقال عند أول إقلاع.",
-        "إضافة مرآة fastly.jsdelivr.net لـ GitHub المقيّد.",
-        "انضممنا إلى تحالف Keep Android Open — لافتة توضح."
+        "إضافة مرآة fastly.jsdelivr.net لـ GitHub المقيّد."
       ]
     },
     {

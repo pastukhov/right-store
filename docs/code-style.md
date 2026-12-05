@@ -1,4 +1,4 @@
-# Komi Store code style
+# Right Store code style
 
 Status: **adopted** on 2026-10-19 from the decisions in [findings.md](quality/findings.md). Some rules get their automated check in follow-up work; until then they apply to new and touched code. Links point at examples in [`cfa6bd30`](https://github.com/komi-store/komi-store/tree/cfa6bd30e6b35cbbc369d78a4599182a9a66beac).
 

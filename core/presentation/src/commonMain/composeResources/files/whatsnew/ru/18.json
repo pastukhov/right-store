@@ -11,8 +11,7 @@
         "Установка на macOS через Homebrew: `brew install --cask github-store`.",
         "Вход через GitHub использует стандартный веб-поток — без 8-значного кода.",
         "Настройки и учётные данные шифруются AES-256-GCM через KSafe (аппаратный Keystore на Android). Миграция при первом запуске.",
-        "Зеркало fastly.jsdelivr.net для ограниченного GitHub.",
-        "Присоединились к коалиции Keep Android Open — баннер объясняет."
+        "Зеркало fastly.jsdelivr.net для ограниченного GitHub."
       ]
     },
     {

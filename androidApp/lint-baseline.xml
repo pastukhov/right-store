@@ -26,7 +26,7 @@
     <issue
         id="MissingTranslation"
         message="&quot;app_name&quot; is not translated in &quot;ar&quot; (Arabic), &quot;hi&quot; (Hindi), &quot;ru&quot; (Russian), &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;it&quot; (Italian), &quot;bn&quot; (Bangla), &quot;fr&quot; (French), &quot;pl&quot; (Polish), &quot;es&quot; (Spanish), &quot;tr&quot; (Turkish), &quot;zh&quot; (Chinese)"
-        errorLine1="    &lt;string name=&quot;app_name&quot;>Komi Store&lt;/string>"
+        errorLine1="    &lt;string name=&quot;app_name&quot;>Right Store&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"

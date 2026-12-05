@@ -121,7 +121,7 @@ class UpdateCheckWorker(
             NotificationCompat
                 .Builder(applicationContext, UPDATE_SERVICE_CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.stat_notify_sync)
-                .setContentTitle("Komi Store")
+                .setContentTitle("Right Store")
                 .setContentText(message)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setOngoing(true)

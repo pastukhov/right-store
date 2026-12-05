@@ -108,7 +108,7 @@ compose.desktop {
     application {
         mainClass = "zed.rainxch.githubstore.DesktopAppKt"
         nativeDistributions {
-            packageName = "Komi-Store"
+            packageName = "Right-Store"
             packageVersion =
                 libs.versions.projectVersionName
                     .get()
@@ -129,13 +129,13 @@ compose.desktop {
             )
             windows {
                 iconFile.set(project.file("src/jvmMain/resources/logo/app_icon.ico"))
-                menuGroup = "Komi Store"
+                menuGroup = "Right Store"
                 shortcut = true
                 perUserInstall = true
             }
             macOS {
                 iconFile.set(project.file("src/jvmMain/resources/logo/app_icon.icns"))
-                bundleID = "zed.rainxch.githubstore"
+                bundleID = libs.versions.projectApplicationId.get()
 
                 infoPlist {
                     extraKeysRawXml =
@@ -144,7 +144,7 @@ compose.desktop {
                         <array>
                             <dict>
                                 <key>CFBundleURLName</key>
-                                <string>Komi Store Deep Link</string>
+                                <string>Right Store Deep Link</string>
                                 <key>CFBundleURLSchemes</key>
                                 <array>
                                     <string>githubstore</string>

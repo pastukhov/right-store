@@ -11,8 +11,7 @@
         "Homebrew 安装 macOS：`brew install --cask github-store`。",
         "GitHub 登录改用标准网页流程 — 无需 8 位代码。",
         "偏好和凭据通过 KSafe 以 AES-256-GCM 加密（Android 使用硬件 Keystore）。首次启动时迁移。",
-        "新增 fastly.jsdelivr.net 镜像，用于受限的 GitHub。",
-        "加入 Keep Android Open 联盟 — 横幅说明。"
+        "新增 fastly.jsdelivr.net 镜像，用于受限的 GitHub。"
       ]
     },
     {

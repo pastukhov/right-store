@@ -1,8 +1,8 @@
-# Contributing to Komi Store
+# Contributing to Right Store
 
 Thanks for your interest in helping out. This document covers everything you need to ship a change — from setting up the project locally to landing a clean PR.
 
-If you're contributing to a sibling repo ([`backend`](https://github.com/komi-store/komi-store-backend) or [`api`](https://github.com/komi-store/komi-store-backend-data)), check that repo's own contributing notes; the rules below are specific to the **Komi Store** client app.
+If you're contributing to a sibling repo ([`backend`](https://github.com/komi-store/komi-store-backend) or [`api`](https://github.com/komi-store/komi-store-backend-data)), check that repo's own contributing notes; the rules below are specific to the **Right Store** client app.
 
 ---
 
@@ -236,7 +236,7 @@ AI coding tools are welcome. These keep such PRs easy to review:
 
 ## Translations
 
-Komi Store ships in 14 languages. String resources live in:
+Right Store ships in 14 languages. String resources live in:
 
 ```text
 core/presentation/src/commonMain/composeResources/
@@ -298,4 +298,4 @@ We treat token leaks, install-flow exploits, and signing-bypass paths as critica
 - **Stuck on local setup:** open a draft PR with what you have and ask for help in the description — we'd rather help you finish than have you give up silently.
 - **Sibling repos:** [backend](https://github.com/komi-store/komi-store-backend) and [api](https://github.com/komi-store/komi-store-backend-data) have their own contributing notes.
 
-Thanks for making Komi Store better.
+Thanks for making Right Store better.

@@ -11,8 +11,7 @@
         "Homebrew ile macOS kurulumu: `brew install --cask github-store`.",
         "GitHub girişi standart web akışını kullanır — 8 haneli kod yok.",
         "Tercihler ve kimlik bilgileri KSafe ile AES-256-GCM şifreli (Android'de donanım Keystore). İlk açılışta taşıma.",
-        "Kısıtlı GitHub için fastly.jsdelivr.net mirror eklendi.",
-        "Keep Android Open koalisyonuna katıldık — banner açıklıyor."
+        "Kısıtlı GitHub için fastly.jsdelivr.net mirror eklendi."
       ]
     },
     {
