@@ -19,6 +19,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import kotlinx.coroutines.launch
+import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
 
 private const val ARROW_STEP_PX = 120f
 private const val PAGE_STEP_FRACTION = 0.9f
@@ -105,6 +106,9 @@ private fun Modifier.arrowKeyScrollInternal(
     scrollToTop: suspend () -> Unit,
     scrollToBottom: suspend () -> Unit,
 ): Modifier {
+    // The D-pad moves focus between children. A focusable scroll handler consumes those arrows.
+    if (LocalTelevisionLayout.current) return this
+
     val requester = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
 
