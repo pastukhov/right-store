@@ -97,9 +97,30 @@ jobs:
             key DOWN
           done
           focus | grep -iq favourites || { echo "::error::Favourites never focused: $(focus) $(labels)"; exit 1; }
+          check_outline() {
+            adb exec-out screencap -p >/tmp/frame.png
+            python3 - <<'PYFRAME'
+          from PIL import Image
+          import re, xml.etree.ElementTree as ET
+          node = next(n for n in ET.parse('/tmp/rs.xml').iter('node') if n.get('focused') == 'true')
+          x,y,r,b = map(int,re.findall(r'\d+',node.get('bounds')))
+          im = Image.open('/tmp/frame.png').convert('RGB')
+          # The middle of each straight edge has the primary stroke. Compare with
+          # a point inside the tile to avoid treating its flat background as a ring.
+          at = im.getpixel
+          mid = (x+r)//2
+          probe = (y+b)//2
+          border = set(at((mid,y+i)) for i in range(-2,3) if y+i>=0)
+          side = set(at((x+i,probe)) for i in range(-2,3) if x+i>=0)
+          inside = at((mid,y+8))
+          assert any(sum(abs(a-b) for a,b in zip(color,inside))>120 for color in border & side), (node.get('bounds'),border,side,inside)
+          PYFRAME
+          }
+          check_outline
           key DOWN
           dump
           focus | grep -iq 'recently viewed' || { echo "::error::Down from Favourites: $(focus)"; exit 1; }
+          check_outline
           key UP
           dump
           focus | grep -iq favourites || { echo "::error::Up from Recently Viewed: $(focus)"; exit 1; }
