@@ -38,7 +38,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for i in {1..100}; do
-            if gh run download 47543096470 -n android-release -D /tmp/rs-apk; then break; fi
+            if gh run download 47543161918 -n android-release -D /tmp/rs-apk; then break; fi
             sleep 10
           done
           cp /tmp/rs-apk/Right-Store-1.9.7.apk /tmp/rs.apk
