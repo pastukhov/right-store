@@ -44,12 +44,16 @@ jobs:
       - name: Fetch signed release APK from the main build
         env:
           GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ inputs.build_run }}
+          BUILD_VERSION: ${{ inputs.build_version }}
         run: |
+          [[ "$BUILD_RUN" =~ ^[0-9]+$ ]]
+          [[ "$BUILD_VERSION" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
           for i in {1..100}; do
-            if gh run download "${{ inputs.build_run }}" -n android-release -D /tmp/rs-apk; then break; fi
+            if gh run download "$BUILD_RUN" -n android-release -D /tmp/rs-apk; then break; fi
             sleep 10
           done
-          cp /tmp/rs-apk/Right-Store-"${{ inputs.build_version }}".apk /tmp/rs.apk
+          cp /tmp/rs-apk/Right-Store-"$BUILD_VERSION".apk /tmp/rs.apk
           gh release download v1.9.7 --pattern Right-Store-1.9.7.apk --dir /tmp/rs-old
       - name: Check launcher discovery and operate profile with the remote
         run: |
@@ -136,7 +140,10 @@ jobs:
             exit 1
           fi
           key DPAD_CENTER
-          timeout 25 bash -c 'until adb shell dumpsys input_method | grep -Eq "mInputShown=true|mShowRequested=true"; do sleep 1; done'
+          timeout 25 bash -c 'until adb shell dumpsys input_method | grep -Eq "mInputShown=true|mShowRequested=true"; do sleep 1; done' || {
+            echo "::error::TV input method did not open: $(labels)"
+            exit 1
+          }
           adb shell input text 'https://github.com/owner/repo'
           dump
           grep -q 'https://github.com/owner/repo' /tmp/rs.xml || { echo "::error::Entered URL is not visible: $(labels)"; exit 1; }
