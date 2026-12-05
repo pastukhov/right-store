@@ -184,15 +184,16 @@ fun KomiListRow(
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val focused by interaction.collectIsFocusedAsState()
+    val televisionFocused = tv && focused
     val titleColor =
         when {
             destructive -> colors.error
-            tv && focused -> colors.onPrimaryContainer
+            televisionFocused -> colors.onPrimaryContainer
             selected && !isManga -> colors.onPrimaryContainer
             else -> colors.onSurface
         }
     val subtitleColor =
-        if ((selected && !isManga) || (tv && focused)) colors.onPrimaryContainer else colors.onSurfaceVariant
+        if ((selected && !isManga) || televisionFocused) colors.onPrimaryContainer else colors.onSurfaceVariant
     val clickModifier =
         when {
             onClick == null && onLongClick == null -> {
@@ -225,7 +226,7 @@ fun KomiListRow(
                 .fillMaxWidth()
                 .then(if (isManga) Modifier.inkFocusRing(focused = { focused }, color = colors.primary) else Modifier)
                 .then(if (!isManga) Modifier.clip(RoundedCornerShape(shape.cornerSmall)) else Modifier)
-                .then(rowFill(selected || (tv && focused), hovered, isManga, colors.surfaceVariant, colors.primaryContainer))
+                .then(rowFill(selected || televisionFocused, hovered, isManga, colors.surfaceVariant, colors.primaryContainer))
                 .then(rowDivider(showDivider, isManga, icon != null, colors.outline, colors.outlineVariant))
                 .then(selectionBar(selected && isManga, colors.primary))
                 .then(clickModifier)

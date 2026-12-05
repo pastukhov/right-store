@@ -542,7 +542,6 @@ private fun TelevisionSheet(
             dismissOnBackPress = dismissible,
             dismissOnClickOutside = false,
             usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false,
         ),
     ) {
         Column(
