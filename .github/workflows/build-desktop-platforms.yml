@@ -52,6 +52,8 @@ jobs:
           mkdir -p "$avd"
           printf 'path=%s\ntarget=android-34\n' "$avd" > "$HOME/.android/avd/rightstore.ini"
           printf '%s\n' 'abi.type=x86' 'hw.cpu.arch=x86' 'hw.cpu.ncore=2' 'hw.lcd.width=1280' 'hw.lcd.height=720' 'hw.lcd.density=160' 'hw.ramSize=2048' 'hw.mainKeys=yes' 'hw.dPad=yes' 'hw.keyboard=yes' 'tag.id=android-tv' 'tag.display=Android TV' 'disk.dataPartition.size=1G' "image.sysdir.1=$image/" > "$avd/config.ini"
+          adb start-server
+          export ADB_VENDOR_KEYS="$HOME/.android/adbkey"
           "$ANDROID_HOME/emulator/emulator" -avd rightstore -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim </dev/null >/tmp/tv-emulator.log 2>&1 &
           timeout 160 adb wait-for-device || { echo "::error::$(tail -20 /tmp/tv-emulator.log |tr '\r\n' ' ' |tail -c 2600)"; exit 1; }
           timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
