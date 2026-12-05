@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.focus.FocusTargetModifierNode
@@ -33,7 +34,7 @@ import zed.rainxch.core.presentation.locals.LocalPersonality
 @Composable
 internal fun TelevisionNavigation(current: GithubStoreGraph, onNavigate: (GithubStoreGraph) -> Unit) {
     val items = remember { BottomNavigationUtils.items() }
-    val first = remember { FocusRequester() }
+    val requesters = remember(items) { List(items.size) { FocusRequester() } }
     val colors = LocalPersonality.current.colors
     Column(
         modifier = Modifier.width(164.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(end = 12.dp),
@@ -44,7 +45,11 @@ internal fun TelevisionNavigation(current: GithubStoreGraph, onNavigate: (Github
             val color = if (selected) colors.onPrimaryContainer else colors.onSurface
             Row(
                 modifier = Modifier
-                    .then(if (index == 0) Modifier.focusRequester(first) else Modifier)
+                    .focusRequester(requesters[index])
+                    .focusProperties {
+                        up = requesters.getOrNull(index - 1) ?: FocusRequester.Cancel
+                        down = requesters.getOrNull(index + 1) ?: FocusRequester.Cancel
+                    }
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
                     .clip(RoundedCornerShape(12.dp))
@@ -59,7 +64,7 @@ internal fun TelevisionNavigation(current: GithubStoreGraph, onNavigate: (Github
             }
         }
     }
-    LaunchedEffect(Unit) { first.requestFocus() }
+    LaunchedEffect(Unit) { requesters.first().requestFocus() }
 }
 
 @Composable
