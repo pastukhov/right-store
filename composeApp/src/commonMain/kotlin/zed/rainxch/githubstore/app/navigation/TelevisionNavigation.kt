@@ -1,5 +1,9 @@
 package zed.rainxch.githubstore.app.navigation
 
+import androidx.compose.foundation.onFocusedBoundsChanged
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -14,14 +18,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.focus.FocusTargetModifierNode
-import androidx.compose.ui.focus.Focusability
-import androidx.compose.ui.focus.getFocusedRect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
-import androidx.compose.ui.node.DelegatingNode
-import androidx.compose.ui.node.DrawModifierNode
-import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -67,30 +63,24 @@ internal fun TelevisionNavigation(current: GithubStoreGraph, onNavigate: (Github
     LaunchedEffect(Unit) { requesters.first().requestFocus() }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun Modifier.tvFocusOutline(): Modifier {
     val colors = LocalPersonality.current.colors
-    return then(TvFocusOutline(colors.surface, colors.primary))
-}
-
-private data class TvFocusOutline(val surface: Color, val primary: Color) : ModifierNodeElement<TvFocusNode>() {
-    override fun create() = TvFocusNode(surface, primary)
-
-    override fun update(node: TvFocusNode) {
-        node.surface = surface
-        node.primary = primary
-    }
-}
-
-private class TvFocusNode(var surface: Color, var primary: Color) : DelegatingNode(), DrawModifierNode {
-    private val group = delegate(FocusTargetModifierNode(Focusability.Never))
-
-    override fun ContentDrawScope.draw() {
-        drawContent()
-        val rect = group.getFocusedRect() ?: return
-        if (rect.isEmpty) return
-        val radius = CornerRadius(10.dp.toPx())
-        drawRoundRect(surface, rect.topLeft, rect.size, radius, style = Stroke(6.dp.toPx()))
-        drawRoundRect(primary, rect.topLeft, rect.size, radius, style = Stroke(3.dp.toPx()))
-    }
+    var target by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var outline by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    return this
+        .onGloballyPositioned { outline = it }
+        .onFocusedBoundsChanged { target = it }
+        .drawWithContent {
+            drawContent()
+            val parent = outline ?: return@drawWithContent
+            val child = target ?: return@drawWithContent
+            if (!parent.isAttached || !child.isAttached) return@drawWithContent
+            val rect = parent.localBoundingBoxOf(child)
+            if (rect.isEmpty) return@drawWithContent
+            val radius = CornerRadius(10.dp.toPx())
+            drawRoundRect(colors.surface, rect.topLeft, rect.size, radius, style = Stroke(6.dp.toPx()))
+            drawRoundRect(colors.primary, rect.topLeft, rect.size, radius, style = Stroke(3.dp.toPx()))
+        }
 }
