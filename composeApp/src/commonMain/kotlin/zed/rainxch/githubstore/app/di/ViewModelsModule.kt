@@ -43,7 +43,7 @@ val viewModelsModule =
     module {
         viewModelOf(::AppsViewModel)
         viewModelOf(::ExternalImportViewModel)
-        viewModelOf(::AuthenticationViewModel)
+        viewModel { AuthenticationViewModel(get(), get(), get(), get(), get()) }
         viewModel { params ->
             DetailsViewModel(
                 repositoryId = params[0],

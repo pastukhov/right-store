@@ -528,6 +528,10 @@
     <string name="auth_hint_try_again">Please try signing in again to get a new code.</string>
     <string name="auth_hint_check_connection">Please check your internet connection and try again.</string>
     <string name="auth_hint_denied">You denied the authorization request. Try again if this was unintentional.</string>
+    <string name="auth_open_device_url">Open %1$s on this device or another device.</string>
+    <string name="auth_browser_fallback">Open this address on your phone or computer and enter the code above.</string>
+    <string name="auth_retry_status">Could not reach GitHub. Retrying automatically.</string>
+    <string name="auth_next_check">Next check in %1$ds</string>
     <string name="auth_check_status">I already authorized</string>
     <string name="auth_polling_status">Checking…</string>
     <string name="auth_rate_limited">Rate limited — retrying in %1$ds</string>

@@ -385,6 +385,10 @@
     <string name="auth_hint_try_again">Пожалуйста, попробуй войти снова, чтобы получить новый код.</string>
     <string name="auth_hint_check_connection">Проверь подключение к интернету и попробуй снова.</string>
     <string name="auth_hint_denied">Ты отклонил запрос авторизации. Попробуй снова, если это было непреднамеренно.</string>
+    <string name="auth_open_device_url">Откройте %1$s на этом или другом устройстве.</string>
+    <string name="auth_browser_fallback">Откройте этот адрес на телефоне или компьютере и введите код выше.</string>
+    <string name="auth_retry_status">Не удалось связаться с GitHub. Проверка повторится автоматически.</string>
+    <string name="auth_next_check">Следующая проверка через %1$d с</string>
     <string name="auth_check_status">Я уже авторизовался</string>
     <string name="auth_polling_status">Проверка…</string>
     <string name="auth_rate_limited">Превышен лимит — повтор через %1$d с</string>

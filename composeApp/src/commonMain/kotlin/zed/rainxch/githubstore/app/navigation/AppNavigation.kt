@@ -812,7 +812,13 @@ fun AppNavigation(
                                         if (fromReviews) {
                                             navController.navigateUp()
                                         } else {
-                                            navController.navigate(GithubStoreGraph.ExploreScreen) {
+                                            val home =
+                                                if (isTelevision) {
+                                                    GithubStoreGraph.TelevisionHome
+                                                } else {
+                                                    GithubStoreGraph.ExploreScreen
+                                                }
+                                            navController.navigate(home) {
                                                 popUpTo(0) {
                                                     inclusive = true
                                                 }

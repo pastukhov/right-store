@@ -20,13 +20,14 @@ import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.serialization.json.Json
+import zed.rainxch.auth.data.repository.toDevicePollFailure
+import zed.rainxch.auth.domain.repository.DevicePollResult
 import zed.rainxch.auth.domain.repository.RejectedKind
 import zed.rainxch.core.data.dto.GithubDeviceStartDto
 import zed.rainxch.core.data.dto.GithubDeviceTokenErrorDto
@@ -40,6 +41,7 @@ private const val REQUEST_TIMEOUT_MS = 60_000L
 class GitHubAuthApi(
     proxyConfigFlow: StateFlow<ProxyConfig>,
     appScope: CoroutineScope,
+    private val httpClientFactory: (ProxyConfig) -> HttpClient = ::createPlatformHttpClient,
 ) {
     private val json =
         Json {
@@ -72,7 +74,7 @@ class GitHubAuthApi(
     private val validationHttp: HttpClient get() = currentValidationHttp
 
     private fun buildHttp(proxyConfig: ProxyConfig): HttpClient =
-        createPlatformHttpClient(proxyConfig).config {
+        httpClientFactory(proxyConfig).config {
             install(ContentNegotiation) { json(json) }
 
             install(HttpTimeout) {
@@ -89,7 +91,8 @@ class GitHubAuthApi(
         }
 
     private fun buildValidationHttp(proxyConfig: ProxyConfig): HttpClient =
-        createPlatformHttpClient(proxyConfig).config {
+        httpClientFactory(proxyConfig).config {
+            followRedirects = false
             install(ContentNegotiation) { json(json) }
             install(HttpTimeout) {
                 requestTimeoutMillis = 10_000
@@ -98,65 +101,33 @@ class GitHubAuthApi(
             }
         }
 
-    suspend fun startDeviceFlowDirect(clientId: String): GithubDeviceStartDto =
-        withRetry(maxAttempts = 3, initialDelay = 1000) {
-            val res =
-                http.post("https://github.com/login/device/code") {
-                    accept(ContentType.Application.Json)
-                    headers.append(HttpHeaders.UserAgent, "GithubStore/1.0 (DeviceFlow)")
-                    contentType(ContentType.Application.FormUrlEncoded)
-                    setBody(
-                        FormDataContent(
-                            Parameters.build {
-                                append("client_id", clientId)
-                                append("scope", "repo")
-                            },
-                        ),
-                    )
-                }
-            val status = res.status
-            val text = res.bodyAsText()
-
-            if (status !in HttpStatusCode.OK..HttpStatusCode.MultipleChoices) {
-                error(
-                    buildString {
-                        append("GitHub device/code HTTP ")
-                        append(status.value)
-                        append(" ")
-                        append(status.description)
-                        append(". Body: ")
-                        append(text.take(300))
-                    },
+    suspend fun startDeviceFlowDirect(clientId: String): GithubDeviceStartDto {
+        val response =
+            validationHttp.post("https://github.com/login/device/code") {
+                accept(ContentType.Application.Json)
+                headers.append(HttpHeaders.UserAgent, "RightStore/1.0 (DeviceFlow)")
+                setBody(
+                    FormDataContent(
+                        Parameters.build {
+                            append("client_id", clientId)
+                            append("scope", "repo")
+                        },
+                    ),
                 )
             }
-
-            try {
-                json.decodeFromString(GithubDeviceStartDto.serializer(), text)
-            } catch (_: Throwable) {
-                try {
-                    val err = json.decodeFromString(GithubDeviceTokenErrorDto.serializer(), text)
-                    error("${err.error}: ${err.errorDescription ?: ""}".trim())
-                } catch (_: Throwable) {
-                    error("Unexpected response from GitHub: $text")
-                }
-            }
-        }
+        return decodeDeviceStart(response.status.value, response.bodyAsText())
+    }
 
     suspend fun pollDeviceTokenDirect(
         clientId: String,
         deviceCode: String,
-    ): Result<GithubDeviceTokenSuccessDto> {
-        return try {
-            val res =
-                http.post("https://github.com/login/oauth/access_token") {
+    ): DevicePollResult =
+        try {
+            // The session scheduler handles timeouts and retry delays for the device code.
+            val response =
+                validationHttp.post("https://github.com/login/oauth/access_token") {
                     accept(ContentType.Application.Json)
-                    headers.append(HttpHeaders.UserAgent, "GithubStore/1.0 (DeviceFlow)")
-                    contentType(ContentType.Application.FormUrlEncoded)
-
-                    timeout {
-                        socketTimeoutMillis = 30_000
-                    }
-
+                    headers.append(HttpHeaders.UserAgent, "RightStore/1.0 (DeviceFlow)")
                     setBody(
                         FormDataContent(
                             Parameters.build {
@@ -167,39 +138,12 @@ class GitHubAuthApi(
                         ),
                     )
                 }
-            val status = res.status
-            val text = res.bodyAsText()
-
-            if (status !in HttpStatusCode.OK..HttpStatusCode.MultipleChoices) {
-                return Result.failure(
-                    IllegalStateException(
-                        "GitHub access_token HTTP ${status.value} ${status.description}",
-                    ),
-                )
-            }
-
-            try {
-                val ok = json.decodeFromString(GithubDeviceTokenSuccessDto.serializer(), text)
-
-                Result.success(ok)
-            } catch (_: Throwable) {
-                val err = json.decodeFromString(GithubDeviceTokenErrorDto.serializer(), text)
-                val message =
-                    buildString {
-                        append(err.error)
-                        val desc = err.errorDescription
-                        if (!desc.isNullOrBlank()) {
-                            append(": ")
-                            append(desc)
-                        }
-                    }
-
-                Result.failure(IllegalStateException(message))
-            }
+            decodeDevicePoll(response.status.value, response.headers[HttpHeaders.RetryAfter], response.bodyAsText())
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Result.failure(e)
+            e.toDevicePollFailure()
         }
-    }
 
     suspend fun startDeviceFlowViaBackend(backendOrigin: String): GithubDeviceStartDto {
         val res =
@@ -344,26 +288,4 @@ class GitHubAuthApi(
     private fun HttpStatusCode.isSuccessLike(): Boolean = this in HttpStatusCode.OK..HttpStatusCode.MultipleChoices
 
     private fun String?.asRequestIdTag(): String = if (this.isNullOrBlank()) "(X-Request-ID=<none>)" else "(X-Request-ID=$this)"
-
-    private suspend fun <T> withRetry(
-        maxAttempts: Int = 3,
-        initialDelay: Long = 1000,
-        maxDelay: Long = 5000,
-        factor: Double = 2.0,
-        block: suspend () -> T,
-    ): T {
-        var currentDelay = initialDelay
-        repeat(maxAttempts - 1) { attempt ->
-            try {
-                return block()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (attempt == maxAttempts - 2) throw e
-            }
-            delay(currentDelay)
-            currentDelay = (currentDelay * factor).toLong().coerceAtMost(maxDelay)
-        }
-        return block()
-    }
 }

@@ -13,14 +13,6 @@ sealed interface AuthenticationAction {
         val start: GithubDeviceStartUi,
     ) : AuthenticationAction
 
-    data object MarkLoggedOut : AuthenticationAction
-
-    data object MarkLoggedIn : AuthenticationAction
-
-    data class OnInfo(
-        val message: String,
-    ) : AuthenticationAction
-
     data object SkipLogin : AuthenticationAction
 
     data object PollNow : AuthenticationAction

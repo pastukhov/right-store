@@ -15,6 +15,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,6 +57,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.vectorResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import zed.rainxch.auth.domain.repository.DevicePollResult.RetryReason
 import zed.rainxch.auth.presentation.mapper.hintRes
 import zed.rainxch.auth.presentation.mapper.messageRes
 import zed.rainxch.auth.presentation.mapper.titleRes
@@ -75,6 +78,8 @@ import zed.rainxch.core.presentation.components.surfaces.KomiSurface
 import zed.rainxch.core.presentation.components.surfaces.KomiSurfacePaper
 import zed.rainxch.core.presentation.components.text.KomiText
 import zed.rainxch.core.presentation.components.text.KomiTextRole
+import zed.rainxch.core.presentation.components.television.televisionFocusArea
+import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
 import zed.rainxch.core.presentation.locals.LocalPersonality
 import zed.rainxch.core.presentation.personality.classicPersonality
 import zed.rainxch.core.presentation.personality.utils.PersonalityPreview
@@ -85,6 +90,10 @@ import zed.rainxch.githubstore.core.presentation.res.app_icon
 import zed.rainxch.githubstore.core.presentation.res.auth_check_status
 import zed.rainxch.githubstore.core.presentation.res.auth_polling_status
 import zed.rainxch.githubstore.core.presentation.res.auth_rate_limited
+import zed.rainxch.githubstore.core.presentation.res.auth_open_device_url
+import zed.rainxch.githubstore.core.presentation.res.auth_browser_fallback
+import zed.rainxch.githubstore.core.presentation.res.auth_retry_status
+import zed.rainxch.githubstore.core.presentation.res.auth_next_check
 import zed.rainxch.githubstore.core.presentation.res.auth_hide_signin_options
 import zed.rainxch.githubstore.core.presentation.res.auth_more_signin_options
 import zed.rainxch.githubstore.core.presentation.res.continue_as_guest
@@ -138,6 +147,7 @@ fun AuthenticationScreen(
     onAction: (AuthenticationAction) -> Unit,
 ) {
     val shape = LocalPersonality.current.shape
+    val isTelevision = LocalTelevisionLayout.current
 
     KomiScaffold(
         modifier = Modifier.fillMaxSize(),
@@ -153,7 +163,7 @@ fun AuthenticationScreen(
                     .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Spacer(Modifier.height(56.dp))
+                Spacer(Modifier.height(if (isTelevision) 12.dp else 56.dp))
 
                 val iconScale by animateFloatAsState(
                     targetValue = when (state.loginState) {
@@ -169,7 +179,7 @@ fun AuthenticationScreen(
                     painter = painterResource(Res.drawable.app_icon),
                     contentDescription = null,
                     modifier = Modifier
-                        .size(96.dp)
+                        .size(if (isTelevision) 52.dp else 96.dp)
                         .graphicsLayer {
                             scaleX = iconScale
                             scaleY = iconScale
@@ -178,7 +188,7 @@ fun AuthenticationScreen(
                     contentScale = ContentScale.Crop,
                 )
 
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(if (isTelevision) 12.dp else 24.dp))
 
                 val motion = LocalPersonality.current.motion
                 AnimatedContent(
@@ -194,7 +204,8 @@ fun AuthenticationScreen(
                     contentKey = { it::class },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f),
+                        .weight(1f)
+                        ,
                     label = "auth_state",
                 ) { authState ->
                     when (authState) {
@@ -238,7 +249,7 @@ private fun StateLoggedOut(
     val colors = LocalPersonality.current.colors
 
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().televisionFocusArea(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         KomiText(
@@ -363,12 +374,13 @@ private fun StateDevicePrompt(
 ) {
     val colors = LocalPersonality.current.colors
     val shape = LocalPersonality.current.shape
+    val isTelevision = LocalTelevisionLayout.current
 
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().televisionFocusArea().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(if (isTelevision) 8.dp else 20.dp))
 
         KomiSurface(
             modifier = Modifier.fillMaxWidth(),
@@ -382,6 +394,14 @@ private fun StateDevicePrompt(
                     text = stringResource(Res.string.enter_code_on_github),
                     role = KomiTextRole.Caption,
                     color = colors.onSurfaceVariant,
+                )
+
+                Spacer(Modifier.height(8.dp))
+                KomiText(
+                    text = stringResource(Res.string.auth_open_device_url, authState.start.verificationUri),
+                    role = KomiTextRole.Body,
+                    color = colors.onSurface,
+                    textAlign = TextAlign.Center,
                 )
 
                 Spacer(Modifier.height(14.dp))
@@ -434,11 +454,11 @@ private fun StateDevicePrompt(
                     }
                 }
 
-                state.info?.let { info ->
+                if (state.browserUnavailable) {
                     Spacer(Modifier.height(10.dp))
 
                     KomiText(
-                        text = info,
+                        text = stringResource(Res.string.auth_browser_fallback),
                         role = KomiTextRole.Label,
                         color = colors.primary,
                         textAlign = TextAlign.Center,
@@ -502,13 +522,15 @@ private fun StateDevicePrompt(
             onClick = { onAction(AuthenticationAction.PollNow) },
             label = if (state.isPolling) {
                 stringResource(Res.string.auth_polling_status)
+            } else if (state.pollIntervalSec > 0) {
+                stringResource(Res.string.auth_next_check, state.pollIntervalSec)
             } else {
                 stringResource(Res.string.auth_check_status)
             },
             variant = KomiButtonVariant.Outline,
             size = KomiButtonSize.Md,
             fullWidth = true,
-            enabled = !state.isPolling,
+            enabled = !state.isPolling && state.pollIntervalSec == 0,
             loading = state.isPolling,
             leadingIcon = if (state.isPolling) null else Icons.Default.Refresh,
             modifier = Modifier
@@ -516,17 +538,28 @@ private fun StateDevicePrompt(
                 .height(48.dp),
         )
 
-        if (state.pollIntervalSec > 0) {
-            Spacer(Modifier.height(8.dp))
+        AuthenticationRetryNotice(state)
+        Spacer(Modifier.height(16.dp))
+    }
+}
 
-            KomiText(
-                text = stringResource(Res.string.auth_rate_limited, state.pollIntervalSec),
-                role = KomiTextRole.Caption,
-                color = colors.onSurfaceVariant,
-            )
-        }
-
-        Spacer(Modifier.weight(2f))
+@Composable
+private fun AuthenticationRetryNotice(
+    state: AuthenticationState,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalPersonality.current.colors
+    if (state.retryReason != null && state.pollIntervalSec > 0) {
+        KomiText(
+            text = when (state.retryReason) {
+                RetryReason.RateLimited, RetryReason.SlowDown -> stringResource(Res.string.auth_rate_limited, state.pollIntervalSec)
+                else -> stringResource(Res.string.auth_retry_status)
+            },
+            role = KomiTextRole.Caption,
+            color = colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = modifier.padding(top = 8.dp),
+        )
     }
 }
 
@@ -610,7 +643,7 @@ private fun StateError(
     val colors = LocalPersonality.current.colors
 
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().televisionFocusArea(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.weight(1f))

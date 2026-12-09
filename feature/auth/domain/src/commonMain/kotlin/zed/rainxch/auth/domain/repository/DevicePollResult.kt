@@ -9,7 +9,12 @@ sealed interface DevicePollResult {
 
     data object Pending : DevicePollResult
 
-    data object SlowDown : DevicePollResult
+    data class Retry(
+        val reason: RetryReason,
+        val retryAfterMs: Long? = null,
+    ) : DevicePollResult
+
+    enum class RetryReason { SlowDown, RateLimited, Network, Server }
 
     data class Failed(
         val error: AuthException,

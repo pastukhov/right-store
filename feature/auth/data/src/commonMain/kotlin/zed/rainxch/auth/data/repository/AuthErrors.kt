@@ -5,6 +5,8 @@ import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import zed.rainxch.auth.data.network.BackendHttpException
 import zed.rainxch.auth.domain.repository.AuthException
+import zed.rainxch.auth.domain.repository.DevicePollResult
+import zed.rainxch.auth.domain.repository.DevicePollResult.RetryReason
 import java.io.IOException
 
 private const val HTTP_TOO_MANY_REQUESTS = 429
@@ -42,3 +44,9 @@ internal fun isNetworkError(errorMsg: String): Boolean =
         errorMsg.contains("broken pipe") ||
         errorMsg.contains("host unreachable") ||
         errorMsg.contains("network error")
+
+internal fun Exception.toDevicePollFailure(): DevicePollResult =
+    when (val error = toAuthException()) {
+        is AuthException.Unreachable -> DevicePollResult.Retry(RetryReason.Network)
+        else -> DevicePollResult.Failed(error)
+    }
