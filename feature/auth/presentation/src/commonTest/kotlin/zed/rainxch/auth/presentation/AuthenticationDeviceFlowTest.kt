@@ -123,6 +123,22 @@ class AuthenticationDeviceFlowTest {
         }
 
     @Test
+    fun a_token_saved_by_another_signin_cannot_be_overwritten_by_the_old_poll() =
+        deviceTest {
+            start()
+            advance(5_000)
+            repository.accessTokenFlow.value = "other-fixture-token"
+            scope.runCurrent()
+            respond(DevicePollResult.Success(TOKEN))
+            advance(20_000)
+
+            assertEquals(1, repository.polls)
+            assertEquals(0, repository.savedTokens)
+            assertEquals("other-fixture-token", repository.accessTokenFlow.value)
+            assertEquals(listOf<AuthenticationEvents>(AuthenticationEvents.OnNavigateToMain), events)
+        }
+
+    @Test
     fun terminal_denial_ends_polling_and_clears_the_restoration_state() =
         deviceTest {
             start()

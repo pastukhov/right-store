@@ -177,6 +177,8 @@ class AuthenticationViewModel internal constructor(
             try {
                 while (deviceSession === session) {
                     waitForNextPoll(session)
+                    if (deviceSession !== session) return@coroutineScope
+
                     val requestTime = nowMs()
                     val result =
                         withTimeoutOrNull(session.remainingMs(requestTime)) {
@@ -185,6 +187,7 @@ class AuthenticationViewModel internal constructor(
                             _state.update { it.copy(isPolling = true) }
                             authenticationRepository.pollDeviceTokenOnce(session.prompt.deviceCode, AuthPath.Direct).result
                         }
+                    if (deviceSession !== session) return@coroutineScope
                     if (session.remainingMs(nowMs()) == 0L || result == null) {
                         expireDeviceCode()
                         break
