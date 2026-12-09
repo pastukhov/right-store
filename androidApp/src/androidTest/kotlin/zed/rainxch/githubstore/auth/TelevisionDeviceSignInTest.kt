@@ -2,15 +2,14 @@ package zed.rainxch.githubstore.auth
 
 import android.content.Context
 import android.content.pm.PackageManager
-import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -29,7 +28,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
@@ -47,8 +45,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(AndroidJUnit4::class)
 class TelevisionDeviceSignInTest {
-    @get:Rule
-    val compose = createEmptyComposeRule()
+    private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 
     @Test
     fun approval_finishes_with_the_tv_in_foreground_without_manual_polling() {
@@ -82,22 +79,21 @@ class TelevisionDeviceSignInTest {
             ActivityScenario.launch(MainActivity::class.java).use {
                 waitForText("Profile")
                 dismissBlockingOverlays()
-                compose.onNodeWithText("Profile").performClick()
+                waitForText("Profile").click()
                 waitForText("Login")
-                compose.onNodeWithText("Login").performClick()
+                waitForText("Login").click()
                 waitForText("Sign in with GitHub")
-                compose.onNodeWithText("Sign in with GitHub").performClick()
+                waitForText("Sign in with GitHub").click()
 
                 waitForText(USER_CODE)
                 waitForText("Open https://github.com/login/device on this device or another device.")
 
                 // The second response represents approval on the phone. The TV remains in place.
-                compose.waitUntil(30_000) {
-                    !hasText(USER_CODE) && hasText("Profile") && hasText("Library")
-                }
+                assertTrue(device.wait(Until.gone(By.text(USER_CODE)), 30_000))
+                waitForText("Library")
                 assertTrue(polls.get() == 2)
                 assertTrue(runBlocking { tokenStore.currentToken()?.accessToken == SYNTHETIC_TOKEN })
-                compose.onNodeWithText("Profile").performClick()
+                waitForText("Profile").click()
                 waitForText("Fixture Television Account")
             }
         } finally {
@@ -151,18 +147,12 @@ class TelevisionDeviceSignInTest {
             install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
         }
 
-    private fun hasText(value: String): Boolean =
-        compose.onAllNodesWithText(value, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-
-    private fun waitForText(value: String) {
-        compose.waitUntil(30_000) { hasText(value) }
-    }
+    private fun waitForText(value: String): UiObject2 =
+        checkNotNull(device.wait(Until.findObject(By.text(value)), 30_000)) { "Missing UI element: $value" }
 
     private fun dismissBlockingOverlays() {
         for (tag in listOf(KomiTestTags.WHATS_NEW_DISMISS, KomiTestTags.RATE_LIMIT_DISMISS)) {
-            if (compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
-                compose.onNodeWithTag(tag, useUnmergedTree = true).performClick()
-            }
+            device.findObject(By.res(tag))?.click()
         }
     }
 
