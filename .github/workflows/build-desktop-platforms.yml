@@ -37,6 +37,8 @@ jobs:
       - name: Verify foreground sign-in on an emulator with synthetic GitHub responses
         run: |
           set -euo pipefail
+          stage=boot
+          trap 'echo "::error::TV scenario failed at $stage (line $LINENO)"; if [ -f /tmp/auth-result ]; then sed -n "1,55p" /tmp/auth-result | tr "\r\n" "  " | head -c 7000 | awk "{print \"::error::\" \$0}"; fi' ERR
           image="$ANDROID_HOME/system-images/android-34/android-tv/x86"
           test -f "$image/system.img" || { echo "::error::TV image missing from $image"; exit 1; }
           avd="$HOME/.android/avd/rightstore.avd"
@@ -50,7 +52,10 @@ jobs:
           timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
-          adb install androidApp/build/outputs/apk/debug/androidApp-debug.apk
-          adb install androidApp/build/outputs/apk/androidTest/debug/androidApp-debug-androidTest.apk
-          adb shell am instrument -w -e class zed.rainxch.githubstore.auth.TelevisionDeviceSignInTest io.github.pastukhov.rightstore.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/auth-result
+          stage=install
+          timeout 90 adb install androidApp/build/outputs/apk/debug/androidApp-debug.apk
+          timeout 90 adb install androidApp/build/outputs/apk/androidTest/debug/androidApp-debug-androidTest.apk
+          stage=instrument
+          timeout 180 adb shell am instrument -w -r -e class zed.rainxch.githubstore.auth.TelevisionDeviceSignInTest io.github.pastukhov.rightstore.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/auth-result
           grep -F 'OK (1 test)' /tmp/auth-result
+          if grep -Fq 'INSTRUMENTATION_STATUS_CODE: -4' /tmp/auth-result; then exit 1; fi
