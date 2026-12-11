@@ -23,6 +23,7 @@ import zed.rainxch.core.domain.repository.RateLimitRepository
 import zed.rainxch.core.domain.repository.TweaksRepository
 import zed.rainxch.core.domain.repository.UserSessionRepository
 import zed.rainxch.core.domain.use_cases.SyncInstalledAppsUseCase
+import zed.rainxch.githubstore.use_cases.AddOwnRepositoriesToFavouritesUseCase
 import zed.rainxch.githubstore.utils.STARTUP_PREFERENCE_TIMEOUT_MS
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -34,11 +35,16 @@ class MainViewModel(
     private val syncUseCase: SyncInstalledAppsUseCase,
     private val logger: KomiStoreLogger,
     private val localizationManager: LocalizationManager,
+    addOwnRepositoriesToFavourites: AddOwnRepositoriesToFavouritesUseCase,
 ) : ViewModel() {
     private val _state = MutableStateFlow(MainState())
     val state = _state.asStateFlow()
 
     init {
+        viewModelScope.launch(Dispatchers.IO) {
+            addOwnRepositoriesToFavourites()
+        }
+
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 userSessionRepository.primeSession()
