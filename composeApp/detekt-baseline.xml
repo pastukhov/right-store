@@ -15,7 +15,7 @@
     <ID>FunctionNaming:WindowsDarkTitleBar.kt$DwmApi$fun DwmSetWindowAttribute( hwnd: WinDef.HWND, attribute: Int, value: WinDef.BOOLByReference, size: Int, ): Int</ID>
     <ID>LongMethod:DeepLinkParser.kt$DeepLinkParser$fun parse(uri: String): DeepLinkDestination</ID>
     <ID>LongMethod:DesktopApp.kt$fun main(args: Array&lt;String&gt;)</ID>
-    <ID>LongParameterList:MainViewModel.kt$MainViewModel$( private val tweaksRepository: TweaksRepository, private val installedAppsRepository: InstalledAppsRepository, private val userSessionRepository: UserSessionRepository, private val rateLimitRepository: RateLimitRepository, private val syncUseCase: SyncInstalledAppsUseCase, private val logger: KomiStoreLogger, private val localizationManager: LocalizationManager, )</ID>
+    <ID>LongParameterList:MainViewModel.kt$MainViewModel$( private val tweaksRepository: TweaksRepository, private val installedAppsRepository: InstalledAppsRepository, private val userSessionRepository: UserSessionRepository, private val rateLimitRepository: RateLimitRepository, private val syncUseCase: SyncInstalledAppsUseCase, private val logger: KomiStoreLogger, private val localizationManager: LocalizationManager, addOwnRepositoriesToFavourites: AddOwnRepositoriesToFavouritesUseCase, )</ID>
     <ID>MagicNumber:DeepLinkParser.kt$DeepLinkParser$100</ID>
     <ID>MagicNumber:DeepLinkParser.kt$DeepLinkParser$16</ID>
     <ID>MagicNumber:DeepLinkParser.kt$DeepLinkParser$256</ID>

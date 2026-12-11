@@ -1,6 +1,6 @@
 # Right Store
 
-Open-source app store for apps released on GitHub, Codeberg and other Forgejo forges. Kotlin Multiplatform and Compose Multiplatform: one codebase for Android (min API 26) and Desktop (Windows, macOS, Linux). Package `zed.rainxch.githubstore`.
+Right Store is an open-source app store for releases on GitHub, Codeberg, and other forges running Forgejo or Gitea. It is developed in `pastukhov/right-store`, a fork of Komi Store. Kotlin Multiplatform and Compose Multiplatform share code across Android (API 26+), Android TV, Windows, macOS, and Linux. The Android application ID is `io.github.pastukhov.rightstore`. Kotlin sources use the `zed.rainxch.githubstore` namespace.
 
 ## Map
 
@@ -19,7 +19,9 @@ Open-source app store for apps released on GitHub, Codeberg and other Forgejo fo
 ./gradlew :composeApp:run               # Desktop
 ```
 
-JDK 21+ and the Android SDK. Sign-in uses `GITHUB_CLIENT_ID` from `local.properties` when set.
+Use JDK 21+ and the Android SDK. Right Store signs in directly through GitHub Device Flow using its registered OAuth app. A local build can override the public client ID with `GITHUB_CLIENT_ID` in `local.properties`.
+
+Published APKs and desktop installers are on the [Right Store releases page](https://github.com/pastukhov/right-store/releases). The release workflow in `.github/workflows/build-desktop-platforms.yml` signs Android release APKs with the Right Store release key. Local `assembleDebug` builds use an Android debug key.
 
 ## Before you push
 
@@ -50,7 +52,7 @@ The full rule set, with examples, is `docs/code-style.md`. These apply to almost
 
 - `docs/agents/architecture.md`: layers, navigation, DI, core repositories, adding a feature
 - `docs/agents/checks.md`: CI checks, baselines, warnings as errors, the stability analyzer
-- `docs/agents/sign-in.md`: OAuth handoff, device flow, personal access tokens, the `X-GitHub-Token` header
+- `docs/agents/sign-in.md`: Direct GitHub Device Flow, personal access tokens, and the `X-GitHub-Token` header
 - `docs/agents/forges.md`: Codeberg and Forgejo clients, per-host tokens, `RepoIdCodec`
 - `docs/agents/releases-and-assets.md`: how releases, assets and installed apps are matched
 - `docs/agents/platform.md`: silent installs, local network access, Desktop logs, encrypted storage, Gradle memory

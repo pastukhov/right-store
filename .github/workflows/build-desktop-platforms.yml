@@ -3,8 +3,8 @@ name: Build Desktop Platform Installers
 on:
   workflow_dispatch:
   push:
-    branches:
-      - generate-installers
+    tags:
+      - "v*"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -23,7 +23,25 @@ env:
     -Dorg.gradle.vfs.watch=false
 
 jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - name: Validate release tag and Android upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_TYPE" = tag
+          git merge-base --is-ancestor HEAD origin/main
+          latest=$(gh release view --json tagName --jq .tagName)
+          git show "$latest:gradle/libs.versions.toml" > "$RUNNER_TEMP/previous.toml"
+          python3 tools/check-release-version.py "$GITHUB_REF_NAME" "$RUNNER_TEMP/previous.toml"
+
   build-windows:
+    needs: check-version
     runs-on: windows-latest
 
     steps:
@@ -112,6 +130,7 @@ jobs:
           compression-level: 0
 
   build-android:
+    needs: check-version
     runs-on: ubuntu-latest
     steps:
       - name: Check Android signing availability
@@ -122,8 +141,8 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$KEYSTORE" && -z "$KEYSTORE_PASSWORD" ]]; then
-            echo "::notice::Android signing secrets are unavailable. A locally signed APK can be attached separately."
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Android signing secrets are unavailable. Release signing is required."
+            exit 1
           elif [[ -z "$KEYSTORE" || -z "$KEYSTORE_PASSWORD" ]]; then
             echo "::error::Both Right Store Android signing secrets are required."
             exit 1
@@ -165,7 +184,13 @@ jobs:
           "$signer" sign --ks "$keystore" --ks-key-alias right-store \
             --ks-pass env:KEYSTORE_PASSWORD --out "$apk" \
             androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk
-          "$signer" verify "$apk"
+          cert=$("$signer" verify --print-certs "$apk" | sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p')
+          test "$cert" = 6934df4a4d920155eaafb3fee9ddf19823cb5c328765d8f9c7023cfe3212987c
+          analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          code=$(sed -n 's/^projectVersionCode = "\([0-9]*\)"$/\1/p' gradle/libs.versions.toml)
+          test "$("$analyzer" manifest application-id "$apk")" = io.github.pastukhov.rightstore
+          test "$("$analyzer" manifest version-code "$apk")" = "$code"
+          test "$("$analyzer" manifest version-name "$apk")" = "${GITHUB_REF_NAME#v}"
           rm -f "$apk.idsig"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -176,6 +201,7 @@ jobs:
           if-no-files-found: error
 
   build-macos:
+    needs: check-version
     strategy:
       matrix:
         include:
@@ -236,6 +262,7 @@ jobs:
           compression-level: 6
 
   build-linux:
+    needs: check-version
     strategy:
       matrix:
         include:
@@ -765,6 +792,7 @@ jobs:
           # regression (e.g. AppImage step silently producing nothing) would
           # ship a draft release missing the affected group and we'd discover
           # it only when users complained.
+          test -s "release-files/Right-Store-${GITHUB_REF_NAME#v}.apk"
           missing=()
           [ "$windows_count" -eq 0 ] && missing+=("Windows installers (.exe/.msi)")
           [ "$windows_portable_count" -eq 0 ] && missing+=("Windows portable (.zip)")
