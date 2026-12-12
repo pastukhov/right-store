@@ -5,7 +5,15 @@
 //   ./gradlew :presentation:stabilityDump
 
 @Composable
-public fun zed.rainxch.apps.presentation.AppsRoot(onNavigateBack: kotlin.Function0<kotlin.Unit>, onNavigateToRepo: kotlin.Function5<@[ParameterName(name = \, onNavigateToExternalImport: kotlin.Function0<kotlin.Unit>, onNavigateToStarredPicker: kotlin.Function0<kotlin.Unit>, viewModel: zed.rainxch.apps.presentation.AppsViewModel, state: zed.rainxch.apps.presentation.AppsState): kotlin.Unit
+private fun zed.rainxch.apps.presentation.AppsOverlays(state: zed.rainxch.apps.presentation.AppsState, onAction: kotlin.Function1<zed.rainxch.apps.presentation.AppsAction, kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - state: UNSTABLE (has mutable properties or unstable members)
+    - onAction: STABLE (function type)
+
+@Composable
+public fun zed.rainxch.apps.presentation.AppsRoot(onNavigateBack: kotlin.Function0<kotlin.Unit>, onNavigateToRepo: kotlin.Function5<@[ParameterName(name = \, onNavigateToExternalImport: kotlin.Function0<kotlin.Unit>, onNavigateToStarredPicker: kotlin.Function0<kotlin.Unit>, viewModel: zed.rainxch.apps.presentation.AppsViewModel, state: zed.rainxch.apps.presentation.AppsState, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
   params:
@@ -15,15 +23,17 @@ public fun zed.rainxch.apps.presentation.AppsRoot(onNavigateBack: kotlin.Functio
     - onNavigateToStarredPicker: STABLE (function type)
     - viewModel: UNSTABLE (has mutable properties or unstable members)
     - state: UNSTABLE (has mutable properties or unstable members)
+    - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
-public fun zed.rainxch.apps.presentation.AppsScreen(state: zed.rainxch.apps.presentation.AppsState, onAction: kotlin.Function1<zed.rainxch.apps.presentation.AppsAction, kotlin.Unit>, toastState: zed.rainxch.core.presentation.components.overlays.KomiToastState): kotlin.Unit
+public fun zed.rainxch.apps.presentation.AppsScreen(state: zed.rainxch.apps.presentation.AppsState, onAction: kotlin.Function1<zed.rainxch.apps.presentation.AppsAction, kotlin.Unit>, toastState: zed.rainxch.core.presentation.components.overlays.KomiToastState, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - state: UNSTABLE (has mutable properties or unstable members)
     - onAction: STABLE (function type)
     - toastState: STABLE (marked @Stable or @Immutable)
+    - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
 private fun zed.rainxch.apps.presentation.AppsSearchField(query: kotlin.String, onAction: kotlin.Function1<zed.rainxch.apps.presentation.AppsAction, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
@@ -247,6 +257,15 @@ public fun zed.rainxch.apps.presentation.components.LinkAppBottomSheet(state: ze
     - onAction: STABLE (function type)
 
 @Composable
+private fun zed.rainxch.apps.presentation.components.LinkStatus(message: kotlin.String, modifier: androidx.compose.ui.Modifier, isError: kotlin.Boolean): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - message: STABLE (String is immutable)
+    - modifier: STABLE (marked @Stable or @Immutable)
+    - isError: STABLE (primitive type)
+
+@Composable
 private fun zed.rainxch.apps.presentation.components.MainAction(appItem: zed.rainxch.apps.presentation.model.AppItem, onAction: kotlin.Function1<zed.rainxch.apps.presentation.AppsAction, kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
@@ -366,6 +385,38 @@ private fun zed.rainxch.apps.presentation.components.SummaryBucket(icon: android
     - caption: STABLE (class with no mutable properties)
 
 @Composable
+private fun zed.rainxch.apps.presentation.components.TelevisionLibraryAppRow(appItem: zed.rainxch.apps.presentation.model.AppItem, status: kotlin.String, onAction: kotlin.Function1<zed.rainxch.apps.presentation.AppsAction, kotlin.Unit>, onOpenRepo: kotlin.Function0<kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - appItem: UNKNOWN (interface or non-final class; concrete implementation unknown)
+    - status: STABLE (String is immutable)
+    - onAction: STABLE (function type)
+    - onOpenRepo: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+internal fun zed.rainxch.apps.presentation.components.TelevisionLinkApp(state: zed.rainxch.apps.presentation.AppsState, onAction: kotlin.Function1<zed.rainxch.apps.presentation.AppsAction, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - state: UNSTABLE (has mutable properties or unstable members)
+    - onAction: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
+private fun zed.rainxch.apps.presentation.components.TelevisionLinkStep(state: zed.rainxch.apps.presentation.AppsState, busy: kotlin.Boolean, onAction: kotlin.Function1<zed.rainxch.apps.presentation.AppsAction, kotlin.Unit>, onEdit: kotlin.Function0<kotlin.Unit>, onBack: kotlin.Function0<kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - state: UNSTABLE (has mutable properties or unstable members)
+    - busy: STABLE (primitive type)
+    - onAction: STABLE (function type)
+    - onEdit: STABLE (function type)
+    - onBack: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
 private fun zed.rainxch.apps.presentation.components.UnknownFormatSheet(preview: kotlin.String?, onDismiss: kotlin.Function0<kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
@@ -428,12 +479,6 @@ private fun zed.rainxch.apps.presentation.components.menuEntries(appItem: zed.ra
   restartable: false
   params:
     - appItem: UNKNOWN (interface or non-final class; concrete implementation unknown)
-
-@Composable
-private fun zed.rainxch.apps.presentation.components.readyStatus(): kotlin.Pair<kotlin.String, zed.rainxch.apps.presentation.components.LibraryStatusTone>
-  skippable: false
-  restartable: false
-  params:
 
 @Composable
 private fun zed.rainxch.apps.presentation.components.staleStatus(app: zed.rainxch.apps.presentation.model.InstalledAppUi): kotlin.String

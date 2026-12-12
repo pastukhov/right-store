@@ -1722,6 +1722,18 @@ private fun zed.rainxch.core.presentation.components.overlays.SfxKicker(text: ko
     - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
+private fun zed.rainxch.core.presentation.components.overlays.TelevisionSheet(onDismiss: kotlin.Function0<kotlin.Unit>, modifier: androidx.compose.ui.Modifier, title: kotlin.String?, dismissible: kotlin.Boolean, footer: @[Composable] androidx.compose.runtime.internal.ComposableFunction0<kotlin.Unit>?, content: @[Composable] @[ExtensionFunctionType] androidx.compose.runtime.internal.ComposableFunction1<androidx.compose.foundation.layout.ColumnScope, kotlin.Unit>): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - onDismiss: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+    - title: STABLE (class with no mutable properties)
+    - dismissible: STABLE (primitive type)
+    - footer: STABLE (composable function type)
+    - content: STABLE (composable function type)
+
+@Composable
 private fun zed.rainxch.core.presentation.components.overlays.WideMenu(expanded: kotlin.Boolean, onDismiss: kotlin.Function0<kotlin.Unit>, entries: kotlinx.collections.immutable.ImmutableList<zed.rainxch.core.presentation.components.overlays.KomiMenuEntry>, value: kotlin.String?, onPick: kotlin.Function1<zed.rainxch.core.presentation.components.overlays.KomiMenuItem, kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
@@ -2077,6 +2089,56 @@ private fun zed.rainxch.core.presentation.components.surfaces.MangaSurface(perso
 private fun zed.rainxch.core.presentation.components.surfaces.PreviewPanelBody(): kotlin.Unit
   skippable: true
   restartable: true
+  params:
+
+@Composable
+public fun zed.rainxch.core.presentation.components.television.TelevisionAction(title: kotlin.String, onClick: kotlin.Function0<kotlin.Unit>, modifier: androidx.compose.ui.Modifier, subtitle: kotlin.String?, icon: androidx.compose.ui.graphics.vector.ImageVector?, enabled: kotlin.Boolean, onFocus: kotlin.Function0<kotlin.Unit>, checked: kotlin.Boolean?): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - title: STABLE (String is immutable)
+    - onClick: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+    - subtitle: STABLE (class with no mutable properties)
+    - icon: STABLE (marked @Stable or @Immutable)
+    - enabled: STABLE (primitive type)
+    - onFocus: STABLE (function type)
+    - checked: STABLE (class with no mutable properties)
+
+@Composable
+public fun zed.rainxch.core.presentation.components.television.TelevisionEditor(value: kotlin.String, label: kotlin.String, onValueChange: kotlin.Function1<kotlin.String, kotlin.Unit>, onFinish: kotlin.Function0<kotlin.Unit>, modifier: androidx.compose.ui.Modifier, keyboardType: androidx.compose.ui.text.input.KeyboardType): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - value: STABLE (String is immutable)
+    - label: STABLE (String is immutable)
+    - onValueChange: STABLE (function type)
+    - onFinish: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+    - keyboardType: RUNTIME (requires runtime check)
+
+@Composable
+public fun zed.rainxch.core.presentation.components.television.TelevisionInputAction(value: kotlin.String, label: kotlin.String, onValueChange: kotlin.Function1<kotlin.String, kotlin.Unit>, modifier: androidx.compose.ui.Modifier, onFinish: kotlin.Function0<kotlin.Unit>, autoFocus: kotlin.Boolean): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - value: STABLE (String is immutable)
+    - label: STABLE (String is immutable)
+    - onValueChange: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+    - onFinish: STABLE (function type)
+    - autoFocus: STABLE (primitive type)
+
+@Composable
+public fun zed.rainxch.core.presentation.components.television.isTelevisionKeyboardVisible(): kotlin.Boolean
+  skippable: false
+  restartable: false
+  params:
+
+@Composable
+public fun zed.rainxch.core.presentation.components.television.televisionFocusArea(): androidx.compose.ui.Modifier
+  skippable: false
+  restartable: false
   params:
 
 @Composable

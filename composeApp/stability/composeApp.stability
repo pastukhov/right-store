@@ -5,10 +5,11 @@
 //   ./gradlew :composeApp:stabilityDump
 
 @Composable
-public fun zed.rainxch.githubstore.App(deepLinkUri: kotlin.String?, onDeepLinkConsumed: kotlin.Function0<kotlin.Unit>, onResolvedDarkTheme: kotlin.Function1<kotlin.Boolean, kotlin.Unit>, onContentPainted: kotlin.Function0<kotlin.Unit>): kotlin.Unit
+public fun zed.rainxch.githubstore.App(isTelevision: kotlin.Boolean, deepLinkUri: kotlin.String?, onDeepLinkConsumed: kotlin.Function0<kotlin.Unit>, onResolvedDarkTheme: kotlin.Function1<kotlin.Boolean, kotlin.Unit>, onContentPainted: kotlin.Function0<kotlin.Unit>): kotlin.Unit
   skippable: true
   restartable: true
   params:
+    - isTelevision: STABLE (primitive type)
     - deepLinkUri: STABLE (class with no mutable properties)
     - onDeepLinkConsumed: STABLE (function type)
     - onResolvedDarkTheme: STABLE (function type)
@@ -43,13 +44,15 @@ public fun zed.rainxch.githubstore.app.navigation.AdaptiveDetailPaneContent(args
     - onClearPane: STABLE (function type)
 
 @Composable
-public fun zed.rainxch.githubstore.app.navigation.AppNavigation(navController: androidx.navigation.NavHostController, isScrollbarEnabled: kotlin.Boolean, contentWidth: zed.rainxch.core.domain.model.appearance.ContentWidth): kotlin.Unit
+public fun zed.rainxch.githubstore.app.navigation.AppNavigation(navController: androidx.navigation.NavHostController, isTelevision: kotlin.Boolean, isScrollbarEnabled: kotlin.Boolean, contentWidth: zed.rainxch.core.domain.model.appearance.ContentWidth, modifier: androidx.compose.ui.Modifier): kotlin.Unit
   skippable: true
   restartable: true
   params:
     - navController: UNSTABLE (cross-module type without @Stable/@Immutable)
+    - isTelevision: STABLE (primitive type)
     - isScrollbarEnabled: STABLE (primitive type)
     - contentWidth: STABLE (class with no mutable properties)
+    - modifier: STABLE (marked @Stable or @Immutable)
 
 @Composable
 public fun zed.rainxch.githubstore.app.navigation.BottomNavigation(currentScreen: zed.rainxch.githubstore.app.navigation.GithubStoreGraph, onNavigate: kotlin.Function1<zed.rainxch.githubstore.app.navigation.GithubStoreGraph, kotlin.Unit>, isUpdateAvailable: kotlin.Boolean, onSearch: kotlin.Function0<kotlin.Unit>, modifier: androidx.compose.ui.Modifier, hasUnreadAnnouncements: kotlin.Boolean, tabCard: zed.rainxch.core.presentation.components.bars.KomiTabCardState?): kotlin.Unit
@@ -165,6 +168,14 @@ private fun zed.rainxch.githubstore.app.navigation.SidebarSideHeading(title: kot
     - rail: STABLE (primitive type)
 
 @Composable
+internal fun zed.rainxch.githubstore.app.navigation.TelevisionHome(onNavigate: kotlin.Function1<zed.rainxch.githubstore.app.navigation.GithubStoreGraph, kotlin.Unit>, modifier: androidx.compose.ui.Modifier): kotlin.Unit
+  skippable: true
+  restartable: true
+  params:
+    - onNavigate: STABLE (function type)
+    - modifier: STABLE (marked @Stable or @Immutable)
+
+@Composable
 private fun zed.rainxch.githubstore.app.navigation.hoverWash(color: androidx.compose.ui.graphics.Color): androidx.compose.ui.Modifier
   skippable: false
   restartable: false
@@ -177,6 +188,12 @@ private fun zed.rainxch.githubstore.app.navigation.navKicker(screen: zed.rainxch
   restartable: false
   params:
     - screen: UNKNOWN (interface or non-final class; concrete implementation unknown)
+
+@Composable
+internal fun zed.rainxch.githubstore.app.navigation.tvFocusOutline(): androidx.compose.ui.Modifier
+  skippable: false
+  restartable: false
+  params:
 
 @Composable
 private fun zed.rainxch.githubstore.app.whatsnew.SheetHeader(entry: zed.rainxch.core.domain.model.announcement.WhatsNewEntry): kotlin.Unit
