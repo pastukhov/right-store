@@ -21,9 +21,9 @@ fun AnnouncementDto.toDomain(
 ): Announcement? {
     val defaultContent = sequenceOf(id, title, body, ctaUrl, ctaLabel)
     val localizedContent = i18n.values.asSequence().flatMap { sequenceOf(it.title, it.body, it.ctaUrl, it.ctaLabel) }
-    if ((defaultContent + localizedContent).filterNotNull().any(campaignPattern::containsMatchIn)) return null
+    val publishedInstant = publishedAt.parseInstantOrNull()
+    if (publishedInstant == null || (defaultContent + localizedContent).filterNotNull().any(campaignPattern::containsMatchIn)) return null
 
-    val publishedInstant = publishedAt.parseInstantOrNull() ?: return null
     val expiresInstant = expiresAt?.parseInstantOrNull()
 
     val variant = i18n[fullLocale] ?: i18n[primaryLocale]
