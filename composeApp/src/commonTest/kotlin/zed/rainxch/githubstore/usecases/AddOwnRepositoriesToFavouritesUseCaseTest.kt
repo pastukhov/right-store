@@ -120,7 +120,13 @@ class AddOwnRepositoriesToFavouritesUseCaseTest {
     private suspend fun runImport(load: suspend (String) -> Result<List<DeveloperRepository>>) {
         val profiles =
             object : DeveloperProfileRepository {
-                override suspend fun getDeveloperRepositories(username: String) = load(username)
+                override suspend fun getDeveloperRepositories(
+                    username: String,
+                    includeForks: Boolean,
+                ): Result<List<DeveloperRepository>> {
+                    assertTrue(includeForks)
+                    return load(username)
+                }
 
                 override suspend fun getDeveloperProfile(username: String) = error("Unused")
 
