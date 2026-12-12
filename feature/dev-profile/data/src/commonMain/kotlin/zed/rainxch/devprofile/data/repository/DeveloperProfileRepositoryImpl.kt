@@ -109,7 +109,10 @@ class DeveloperProfileRepositoryImpl(
         }
     }
 
-    override suspend fun getDeveloperRepositories(username: String): Result<List<DeveloperRepository>> {
+    override suspend fun getDeveloperRepositories(
+        username: String,
+        includeForks: Boolean,
+    ): Result<List<DeveloperRepository>> {
         return withContext(Dispatchers.IO) {
             try {
                 val allRepos = mutableListOf<GitHubRepoResponse>()
@@ -165,7 +168,7 @@ class DeveloperProfileRepositoryImpl(
 
                     if (pageRepos.isEmpty()) break
 
-                    allRepos.addAll(pageRepos.filter { !it.archived && !it.fork })
+                    allRepos.addAll(pageRepos.filter { !it.archived && (includeForks || !it.fork) })
 
                     if (pageRepos.size < perPage) break
                     page++
