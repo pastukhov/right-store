@@ -1,0 +1,101 @@
+"""Prepare and ship the current Right Store feature branch through GitHub checks."""
+
+import json
+import re
+import subprocess
+import time
+import tomllib
+from pathlib import Path
+
+REPO = "pastukhov/right-store"
+CATALOG = Path("gradle/libs.versions.toml")
+
+
+def run(*args):
+    return subprocess.check_output(args, text=True).strip()
+
+
+def gh(*args):
+    return run("gh", *args, "--repo", REPO)
+
+
+def version(source):
+    values = tomllib.loads(source)["versions"]
+    return values["projectVersionName"], int(values["projectVersionCode"])
+
+
+def prepare(base, current):
+    name, code = version(base)
+    major, minor, patch = map(int, name.split("."))
+    target = f"{major}.{minor}.{patch + 1}"
+    if version(current) == (target, code + 1):
+        return target, current
+    if version(current) != (name, code):
+        raise SystemExit("Unexpected version changes in the feature branch")
+    for key, value in (("projectVersionName", target), ("projectVersionCode", code + 1)):
+        current = re.sub(rf'^{key} = "[^"]+"$', f'{key} = "{value}"', current, flags=re.M)
+    if version(current) != (target, code + 1):
+        raise SystemExit("Could not update the version catalog")
+    return target, current
+
+
+def wait_for_checks(branch, sha):
+    for _ in range(600):
+        pr = json.loads(gh("pr", "view", branch, "--json",
+                           "number,headRefOid,baseRefName,isDraft,state,statusCheckRollup,mergeStateStatus"))
+        if (pr["headRefOid"] != sha or pr["baseRefName"] != "main"
+                or pr["isDraft"] or pr["state"] != "OPEN"):
+            raise SystemExit("PR changed or is not ready for release")
+        checks = pr["statusCheckRollup"]
+        workflows = {check.get("workflowName") for check in checks}
+        results = [check.get("conclusion") or check.get("state") for check in checks]
+        if any(result in ("FAILURE", "ERROR", "TIMED_OUT", "CANCELLED") for result in results):
+            raise SystemExit("CI failed. Fix the branch and run again.")
+        if ({"PR checks", "CodeQL"} <= workflows and pr["mergeStateStatus"] == "CLEAN"
+                and all(result == "SUCCESS" for result in results)):
+            return str(pr["number"])
+        time.sleep(15)
+    raise SystemExit("Timed out waiting for green checks")
+
+
+def main():
+    branch = run("git", "branch", "--show-current")
+    if not branch or branch == "main" or run("git", "status", "--porcelain"):
+        raise SystemExit("Start on a clean, committed feature branch")
+    if run("git", "remote", "get-url", "origin").removesuffix(".git") not in (f"https://github.com/{REPO}", f"git@github.com:{REPO}"):
+        raise SystemExit("Wrong repository")
+    run("git", "fetch", "origin", "main")
+    base = run("git", "rev-parse", "FETCH_HEAD")
+    run("git", "merge-base", "--is-ancestor", base, "HEAD")
+    if run("git", "rev-parse", "HEAD") == base:
+        raise SystemExit("No feature commits")
+    previous = run("git", "show", f"{base}:{CATALOG}")
+    if gh("release", "view", "--json", "tagName", "--jq", ".tagName") != "v" + version(previous)[0]:
+        raise SystemExit("Reconcile main with the latest release first")
+    current = CATALOG.read_text()
+    target, updated = prepare(previous, current)
+    tag = "v" + target
+    if run("git", "ls-remote", "origin", "refs/tags/" + tag):
+        raise SystemExit(f"Inspect existing release {tag}")
+    if current != updated:
+        CATALOG.write_text(updated)
+        run("git", "commit", "-m", f"Prepare Right Store {target}", "--", str(CATALOG))
+    sha = run("git", "rev-parse", "HEAD")
+    run("git", "push", "origin", f"HEAD:refs/heads/{branch}")
+    if not json.loads(gh("pr", "list", "--head", branch, "--base", "main", "--json", "number")):
+        print(gh("pr", "create", "--head", branch, "--base", "main", "--fill"), flush=True)
+    number = wait_for_checks(branch, sha)
+    if run("git", "ls-remote", "origin", "refs/heads/main").split()[0] != base:
+        raise SystemExit("Update the branch with the new main and retest")
+    gh("pr", "merge", number, "--merge", "--match-head-commit", sha)
+    merge = gh("pr", "view", number, "--json", "mergeCommit", "--jq", ".mergeCommit.oid")
+    run("git", "fetch", "origin", "main")
+    if run("git", "rev-parse", "FETCH_HEAD") != merge or run("git", "rev-parse", merge + "^1") != base:
+        raise SystemExit("Verify the merge before tagging")
+    run("git", "diff", "--exit-code", sha, merge)
+    run("git", "push", "origin", f"{merge}:refs/tags/{tag}")
+    print(f"Release build started for {tag}")
+
+
+if __name__ == "__main__":
+    main()

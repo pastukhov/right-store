@@ -2,6 +2,12 @@
 
 Right Store is an open-source app store for releases on GitHub, Codeberg, and other forges running Forgejo or Gitea. It is developed in `pastukhov/right-store`, a fork of Komi Store. Kotlin Multiplatform and Compose Multiplatform share code across Android (API 26+), Android TV, Windows, macOS, and Linux. The Android application ID is `io.github.pastukhov.rightstore`. Kotlin sources use the `zed.rainxch.githubstore` namespace.
 
+## Feature delivery
+
+Start each feature on a branch from fresh `origin/main` in `pastukhov/right-store`. Verify the Android ID above. For normal feature requests, commit the work and run `python3 tools/release-branch.py` from the repository root with Python 3.11+ and authenticated GitHub CLI. The owner wants this sequence by default unless the task specifies a narrower scope.
+
+The script increments the patch version and Android code together, opens or reuses the PR, waits for PR checks and CodeQL, merges the tested head and pushes the next release tag. Fix failed checks and rerun. A missing check blocks delivery. Monitor the tag workflow through completion and verify the signed APK and desktop installers in the draft. Report the draft link. Publish when the owner requests publication.
+
 ## Map
 
 - `composeApp/`: shared app code and the Desktop entry point: navigation (`GithubStoreGraph`, `AppNavigation`), DI wiring (`ViewModelsModule`, `initKoin`)
