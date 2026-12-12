@@ -30,6 +30,11 @@ class AnnouncementMapperTest {
     }
 
     @Test
+    fun rejectsInvalidPublicationDate() {
+        assertNull(notice.copy(publishedAt = "invalid").toDomain("en-US", "en"))
+    }
+
+    @Test
     fun keepsLocalizedSecurityNotice() {
         val security =
             notice.copy(

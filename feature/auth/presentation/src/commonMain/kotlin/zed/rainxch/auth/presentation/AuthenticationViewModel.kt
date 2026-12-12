@@ -347,7 +347,7 @@ class AuthenticationViewModel internal constructor(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    logger.debug("Could not copy the GitHub verification code")
+                    logger.debug("Could not copy the GitHub verification code: ${e::class.simpleName}")
                     false
                 }
             if (deviceSession?.prompt == start) _state.update { it.copy(copied = copied) }

@@ -2,6 +2,7 @@ package zed.rainxch.auth.presentation
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -165,6 +166,32 @@ class AuthenticationDeviceFlowTest {
             assertEquals(prompt, viewModel.state.value.loginState)
         }
 
+    @Test
+    fun cancelled_copy_preserves_success_while_a_clipboard_failure_clears_it() =
+        deviceTest {
+            start()
+            val prompt = assertIs<AuthLoginState.DevicePrompt>(viewModel.state.value.loginState)
+            val copy = AuthenticationAction.CopyCode(prompt.start)
+            viewModel.onAction(copy)
+            scope.runCurrent()
+            assertTrue(viewModel.state.value.copied)
+
+            copyFailure = CancellationException()
+            viewModel.onAction(copy)
+            scope.runCurrent()
+            assertTrue(viewModel.state.value.copied)
+
+            assertTrue(logger.messages.isEmpty())
+            copyFailure = IllegalStateException(START.userCode)
+            viewModel.onAction(copy)
+            scope.runCurrent()
+            assertFalse(viewModel.state.value.copied)
+            val diagnostic = logger.messages.single()
+            assertTrue("IllegalStateException" in diagnostic)
+            assertFalse(START.userCode in diagnostic)
+            assertEquals(prompt, viewModel.state.value.loginState)
+        }
+
     private fun deviceTest(
         expiresIn: Int = 90,
         block: Fixture.() -> Unit,
@@ -186,6 +213,8 @@ class AuthenticationDeviceFlowTest {
         val repository = FakeAuthenticationRepository(START.copy(expiresInSec = expiresIn))
         val savedState = SavedStateHandle()
         var browserUrl: String? = null
+        val logger = RecordingLogger()
+        var copyFailure: Exception? = null
         private var copiedText: String? = null
         val events = mutableListOf<AuthenticationEvents>()
         var viewModel = newViewModel()
@@ -211,12 +240,13 @@ class AuthenticationDeviceFlowTest {
                                 label: String,
                                 text: String,
                             ) {
+                                copyFailure?.let { throw it }
                                 copiedText = text
                             }
 
                             override fun getText(): String? = copiedText
                         },
-                    logger = SilentLogger,
+                    logger = logger,
                     savedStateHandle = savedState,
                     nowMs = { 1_000 + scope.testScheduler.currentTime },
                 )
@@ -300,8 +330,12 @@ class AuthenticationDeviceFlowTest {
         override suspend fun exchangeWebAuthHandoff(handoffId: String): Result<String> = error("Unused")
     }
 
-    private data object SilentLogger : KomiStoreLogger {
-        override fun debug(message: String) = Unit
+    private class RecordingLogger : KomiStoreLogger {
+        val messages = mutableListOf<String>()
+
+        override fun debug(message: String) {
+            messages += message
+        }
 
         override fun info(message: String) = Unit
 

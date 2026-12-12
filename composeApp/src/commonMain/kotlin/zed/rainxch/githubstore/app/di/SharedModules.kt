@@ -4,7 +4,7 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import zed.rainxch.githubstore.MainViewModel
-import zed.rainxch.githubstore.use_cases.AddOwnRepositoriesToFavouritesUseCase
+import zed.rainxch.githubstore.usecases.AddOwnRepositoriesToFavouritesUseCase
 
 val mainModule: Module =
     module {
@@ -17,12 +17,13 @@ val mainModule: Module =
                 userSessionRepository = get(),
                 logger = get(),
                 localizationManager = get(),
-                addOwnRepositoriesToFavourites = AddOwnRepositoriesToFavouritesUseCase(
-                    userSessionRepository = get(),
-                    developerProfileRepository = get(),
-                    favouritesRepository = get(),
-                    logger = get(),
-                ),
+                addOwnRepositoriesToFavourites =
+                    AddOwnRepositoriesToFavouritesUseCase(
+                        userSessionRepository = get(),
+                        developerProfileRepository = get(),
+                        favouritesRepository = get(),
+                        logger = get(),
+                    ),
             )
         }
     }
