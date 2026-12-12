@@ -40,9 +40,13 @@ def prepare(base, current):
 
 
 def wait_for_checks(branch, sha):
-    for _ in range(600):
+    for attempt in range(600):
         pr = json.loads(gh("pr", "view", branch, "--json",
                            "number,headRefOid,baseRefName,isDraft,state,statusCheckRollup,mergeStateStatus"))
+        # GitHub can briefly return the old PR head immediately after a push.
+        if pr["headRefOid"] != sha and attempt < 3:
+            time.sleep(5)
+            continue
         if (pr["headRefOid"] != sha or pr["baseRefName"] != "main"
                 or pr["isDraft"] or pr["state"] != "OPEN"):
             raise SystemExit("PR changed or is not ready for release")
