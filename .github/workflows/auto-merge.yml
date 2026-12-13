@@ -1,0 +1,38 @@
+name: Enable auto-merge
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, ready_for_review, synchronize, edited]
+
+permissions: {}
+
+jobs:
+  enable:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft &&
+      github.event.pull_request.auto_merge == null &&
+      (github.event.action != 'edited' || github.event.changes.base != null)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # This job has write access. Never check out or run code from the PR.
+      - name: Enable GitHub auto-merge under the main branch rules
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          eligible=$(gh api "repos/$GH_REPO/pulls/$PR" | jq '
+            .state == "open" and .draft == false and .base.ref == "main" and
+            .head.repo.full_name == .base.repo.full_name and
+            .head.sha == env.HEAD_SHA and .auto_merge == null')
+          if [[ "$eligible" == "true" ]]; then
+            gh pr merge "$PR" --repo "$GH_REPO" --auto --merge --match-head-commit "$HEAD_SHA"
+          fi
