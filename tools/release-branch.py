@@ -48,18 +48,33 @@ def wait_for_checks(branch, sha):
             time.sleep(5)
             continue
         if (pr["headRefOid"] != sha or pr["baseRefName"] != "main"
-                or pr["isDraft"] or pr["state"] != "OPEN"):
+                or pr["isDraft"] or pr["state"] not in ("OPEN", "MERGED")):
             raise SystemExit("PR changed or is not ready for release")
         checks = pr["statusCheckRollup"]
         workflows = {check.get("workflowName") for check in checks}
         results = [check.get("conclusion") or check.get("state") for check in checks]
         if any(result in ("FAILURE", "ERROR", "TIMED_OUT", "CANCELLED") for result in results):
             raise SystemExit("CI failed. Fix the branch and run again.")
-        if ({"PR checks", "CodeQL"} <= workflows and pr["mergeStateStatus"] == "CLEAN"
+        if ({"PR checks", "CodeQL"} <= workflows
+                and (pr["state"] == "MERGED" or pr["mergeStateStatus"] == "CLEAN")
                 and all(result == "SUCCESS" for result in results)):
             return str(pr["number"])
         time.sleep(15)
     raise SystemExit("Timed out waiting for green checks")
+
+
+def merge_checked_pr(number, sha, base):
+    # GitHub auto-merge can finish between the checks, the ref lookup and the merge request.
+    if run("git", "ls-remote", "origin", "refs/heads/main").split()[0] == base:
+        try:
+            gh("pr", "merge", number, "--merge", "--match-head-commit", sha)
+        except subprocess.CalledProcessError:
+            if gh("pr", "view", number, "--json", "state", "--jq", ".state") != "MERGED":
+                raise
+    pr = json.loads(gh("pr", "view", number, "--json", "state,headRefOid,baseRefName,mergeCommit"))
+    if pr["state"] != "MERGED" or pr["headRefOid"] != sha or pr["baseRefName"] != "main":
+        raise SystemExit("Verify the PR before tagging")
+    return pr["mergeCommit"]["oid"]
 
 
 def main():
@@ -89,10 +104,7 @@ def main():
     if not json.loads(gh("pr", "list", "--head", branch, "--base", "main", "--json", "number")):
         print(gh("pr", "create", "--head", branch, "--base", "main", "--fill"), flush=True)
     number = wait_for_checks(branch, sha)
-    if run("git", "ls-remote", "origin", "refs/heads/main").split()[0] != base:
-        raise SystemExit("Update the branch with the new main and retest")
-    gh("pr", "merge", number, "--merge", "--match-head-commit", sha)
-    merge = gh("pr", "view", number, "--json", "mergeCommit", "--jq", ".mergeCommit.oid")
+    merge = merge_checked_pr(number, sha, base)
     run("git", "fetch", "origin", "main")
     if run("git", "rev-parse", "FETCH_HEAD") != merge or run("git", "rev-parse", merge + "^1") != base:
         raise SystemExit("Verify the merge before tagging")
