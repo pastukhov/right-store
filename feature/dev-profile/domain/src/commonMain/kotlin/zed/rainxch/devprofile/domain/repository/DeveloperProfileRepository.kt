@@ -7,7 +7,10 @@ import zed.rainxch.devprofile.domain.model.DeveloperRepository
 interface DeveloperProfileRepository {
     suspend fun getDeveloperProfile(username: String): Result<DeveloperProfile>
 
-    suspend fun getDeveloperRepositories(username: String): Result<List<DeveloperRepository>>
+    suspend fun getDeveloperRepositories(
+        username: String,
+        includeForks: Boolean = false,
+    ): Result<List<DeveloperRepository>>
 
     suspend fun getContributionCalendar(username: String): Result<ContributionCalendar>
 }

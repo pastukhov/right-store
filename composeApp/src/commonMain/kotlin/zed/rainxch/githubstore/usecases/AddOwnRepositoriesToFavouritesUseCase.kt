@@ -45,7 +45,7 @@ class AddOwnRepositoriesToFavouritesUseCase(
     @OptIn(ExperimentalTime::class)
     private suspend fun addRepositories(profile: UserProfile) {
         val repositories =
-            developerProfileRepository.getDeveloperRepositories(profile.username).getOrElse { error ->
+            developerProfileRepository.getDeveloperRepositories(profile.username, includeForks = true).getOrElse { error ->
                 if (error is CancellationException || error !is Exception) throw error
                 logFailure(error)
                 return
