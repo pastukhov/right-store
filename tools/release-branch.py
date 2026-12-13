@@ -39,9 +39,26 @@ def prepare(base, current):
     return target, current
 
 
-def wait_for_checks(branch, sha):
+def release_pr(branch, sha):
+    # Auto-merge may have finished before the first lookup. Track the PR by number
+    # so a deleted or reused head branch cannot change which checks we inspect.
+    prs = json.loads(gh("pr", "list", "--head", branch, "--base", "main", "--state", "all",
+                        "--json", "number,state,headRefOid,isCrossRepository"))
+    local = [pr for pr in prs if not pr["isCrossRepository"]]
+    for pr in local:
+        if pr["state"] in ("OPEN", "MERGED") and pr["headRefOid"] == sha:
+            return str(pr["number"])
+    for pr in local:
+        if pr["state"] == "OPEN":
+            return str(pr["number"])  # wait_for_checks handles a stale head after push.
+    url = gh("pr", "create", "--head", branch, "--base", "main", "--fill")
+    print(url, flush=True)
+    return url
+
+
+def wait_for_checks(pr_ref, sha):
     for attempt in range(600):
-        pr = json.loads(gh("pr", "view", branch, "--json",
+        pr = json.loads(gh("pr", "view", pr_ref, "--json",
                            "number,headRefOid,baseRefName,isDraft,state,statusCheckRollup,mergeStateStatus"))
         # GitHub can briefly return the old PR head immediately after a push.
         if pr["headRefOid"] != sha and attempt < 3:
@@ -101,9 +118,7 @@ def main():
         run("git", "commit", "-m", f"Prepare Right Store {target}", "--", str(CATALOG))
     sha = run("git", "rev-parse", "HEAD")
     run("git", "push", "origin", f"HEAD:refs/heads/{branch}")
-    if not json.loads(gh("pr", "list", "--head", branch, "--base", "main", "--json", "number")):
-        print(gh("pr", "create", "--head", branch, "--base", "main", "--fill"), flush=True)
-    number = wait_for_checks(branch, sha)
+    number = wait_for_checks(release_pr(branch, sha), sha)
     merge = merge_checked_pr(number, sha, base)
     run("git", "fetch", "origin", "main")
     if run("git", "rev-parse", "FETCH_HEAD") != merge or run("git", "rev-parse", merge + "^1") != base:
