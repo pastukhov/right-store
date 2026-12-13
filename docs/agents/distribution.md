@@ -1,6 +1,12 @@
 # Right Store releases
 
-Run **Build Desktop Platform Installers** from the Actions tab on the commit to release, or push that commit to `generate-installers`. The workflow reads `projectVersionName` from `gradle/libs.versions.toml`, builds the platform packages, and creates a draft GitHub release named `v<version>`. It can add missing assets to a release for the same commit.
+Run `python3 tools/release-branch.py` on a committed feature branch to open or reuse a PR. GitHub enables auto-merge for ready internal PRs. Protection on main requires CI, CodeQL and resolved discussions.
+
+**Release Right Store** runs on pushes to main. A GitHub Actions schedule checks every 20 minutes for merges that did not emit a push event or arrived during another build. Each run takes the oldest unreleased first-parent commit touching application, build or packaging paths. Documentation and CI-only changes are skipped. The first release is 1.9.12 (Android code 31), following the unpublished 1.9.11 draft.
+
+The previous release tag supplies the version and Android code. Each patch increments both. When the main catalog needs an update, the release tag points to a version-only commit based on the selected main commit. Build from the tag to reproduce the release. All jobs use that exact SHA. Publication requires a signed APK, installers, checksums and matching GitHub asset digests.
+
+For a failed build, inspect the failed job and re-run it in Actions. To retry all jobs, run **Release Right Store** manually on main. Scheduled runs skip an already prepared tag. An existing tag must match the intended source and version. Upload retries can replace assets in an unpublished draft only. Never move a published tag.
 
 Windows installers and the portable archive use the fork's unsigned build. macOS disk images and packages are built for Apple Silicon and Intel. Linux builds include Debian packages, AppImage and Arch packages.
 
