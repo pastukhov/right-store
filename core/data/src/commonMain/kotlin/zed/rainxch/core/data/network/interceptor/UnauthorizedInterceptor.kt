@@ -4,6 +4,9 @@ import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpClientPlugin
 import io.ktor.client.statement.HttpReceivePipeline
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.Url
 import io.ktor.util.AttributeKey
 import zed.rainxch.core.domain.repository.UserSessionRepository
 
@@ -33,15 +36,25 @@ class UnauthorizedInterceptor(
             scope: HttpClient,
         ) {
             scope.receivePipeline.intercept(HttpReceivePipeline.After) {
-                val tokenKey = extractBearerToken(subject.call.request.headers[HttpHeaders.Authorization])
-                if (subject.status.value == 401) {
-                    plugin.userSessionRepository.notifySessionExpired(tokenKey)
-                } else {
-                    plugin.userSessionRepository.notifyRequestSucceeded(tokenKey)
+                val request = subject.call.request
+                if (isSessionCheck(request.method, request.url)) {
+                    val tokenKey = extractBearerToken(request.headers[HttpHeaders.Authorization])
+                    when (subject.status) {
+                        HttpStatusCode.Unauthorized -> plugin.userSessionRepository.notifySessionExpired(tokenKey)
+                        HttpStatusCode.OK -> plugin.userSessionRepository.notifyRequestSucceeded(tokenKey)
+                    }
                 }
                 proceedWith(subject)
             }
         }
+
+        // A repository or asset can reject a token that still identifies the user.
+        internal fun isSessionCheck(
+            method: HttpMethod,
+            url: Url,
+        ): Boolean =
+            method == HttpMethod.Get &&
+                url == Url("https://api.github.com/user")
 
         private fun extractBearerToken(headerValue: String?): String? {
             if (headerValue.isNullOrEmpty()) return null

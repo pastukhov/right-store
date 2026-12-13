@@ -51,7 +51,9 @@ tasks.register("printRuntimeDependencies") {
 dependencies {
     androidTestImplementation(projects.core.presentation)
     androidTestImplementation(projects.feature.auth.data)
+    androidTestImplementation(projects.feature.details.domain)
     androidTestImplementation(projects.feature.details.presentation)
+    androidTestImplementation(libs.kotlinx.collections.immutable)
     androidTestImplementation(libs.ktor.client.mock)
     androidTestImplementation(libs.bundles.ktor.common)
     androidTestImplementation(libs.androidx.test.runner)

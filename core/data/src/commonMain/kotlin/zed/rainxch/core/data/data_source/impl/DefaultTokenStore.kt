@@ -9,10 +9,12 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
@@ -20,11 +22,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import zed.rainxch.core.data.data_source.TokenStore
 import zed.rainxch.core.data.dto.GithubDeviceTokenSuccessDto
-import kotlin.time.Clock
 import zed.rainxch.core.data.secure.safeDelete
 import zed.rainxch.core.data.secure.safeGet
-import zed.rainxch.core.data.secure.safeGetFlow
 import zed.rainxch.core.data.secure.safePut
+import kotlin.time.Clock
 
 class DefaultTokenStore(
     private val ksafe: KSafe,
@@ -47,16 +48,23 @@ class DefaultTokenStore(
 
     override suspend fun save(token: GithubDeviceTokenSuccessDto) {
         migrationDeferred.await()
-        val stamped = token.copy(
-            savedAtEpochMillis = token.savedAtEpochMillis ?: Clock.System.now().toEpochMilliseconds(),
-        )
+        val stamped =
+            token.copy(
+                savedAtEpochMillis = token.savedAtEpochMillis ?: Clock.System.now().toEpochMilliseconds(),
+            )
         ksafe.safePut(tokenKey, stamped)
     }
 
-    override fun tokenFlow(): Flow<GithubDeviceTokenSuccessDto?> = flow {
-        migrationDeferred.await()
-        emitAll(ksafe.safeGetFlow<GithubDeviceTokenSuccessDto?>(tokenKey, null))
-    }
+    override fun tokenFlow(): Flow<GithubDeviceTokenSuccessDto?> =
+        flow {
+            migrationDeferred.await()
+            // A failed read is not a deletion. Keep observing until storage reports a value.
+            emitAll(ksafe.getFlow<GithubDeviceTokenSuccessDto?>(tokenKey, null))
+        }.retryWhen { cause, _ ->
+            if (cause !is Exception || cause is kotlinx.coroutines.CancellationException) return@retryWhen false
+            delay(READ_RETRY_MS)
+            true
+        }
 
     override suspend fun currentToken(): GithubDeviceTokenSuccessDto? {
         migrationDeferred.await()
@@ -65,8 +73,7 @@ class DefaultTokenStore(
         }.getOrNull()
     }
 
-    override fun blockingCurrentToken(): GithubDeviceTokenSuccessDto? =
-        runBlocking { currentToken() }
+    override fun blockingCurrentToken(): GithubDeviceTokenSuccessDto? = runBlocking { currentToken() }
 
     override suspend fun clear() {
         migrationDeferred.await()
@@ -83,32 +90,35 @@ class DefaultTokenStore(
         return Clock.System.now().toEpochMilliseconds() > expiresAtMillis
     }
 
-    private suspend fun migrateIfNeeded() = migrationLock.withLock {
-        val existing = runCatching {
-            ksafe.safeGet<GithubDeviceTokenSuccessDto?>(tokenKey, null)
-        }.getOrNull()
-        if (existing != null) return@withLock
+    private suspend fun migrateIfNeeded() =
+        migrationLock.withLock {
+            val existing =
+                runCatching {
+                    ksafe.safeGet<GithubDeviceTokenSuccessDto?>(tokenKey, null)
+                }.getOrNull()
+            if (existing != null) return@withLock
 
-        val legacyRaw = runCatching {
-            legacyDataStore.data.first()[legacyKey]
-        }.getOrNull() ?: return@withLock
+            val legacyRaw =
+                runCatching {
+                    legacyDataStore.data.first()[legacyKey]
+                }.getOrNull() ?: return@withLock
 
-        val parsed = runCatching {
-            json.decodeFromString(GithubDeviceTokenSuccessDto.serializer(), legacyRaw)
-        }.getOrNull() ?: run {
+            val parsed =
+                runCatching {
+                    json.decodeFromString(GithubDeviceTokenSuccessDto.serializer(), legacyRaw)
+                }.getOrNull() ?: run {
+                    return@withLock
+                }
 
-            return@withLock
+            val putOk = ksafe.safePut(tokenKey, parsed)
+            if (!putOk) {
+                return@withLock
+            }
+            runCatching { legacyDataStore.edit { it.remove(legacyKey) } }
         }
-
-        val putOk = ksafe.safePut(tokenKey, parsed)
-        if (!putOk) {
-
-            return@withLock
-        }
-        runCatching { legacyDataStore.edit { it.remove(legacyKey) } }
-    }
 
     private companion object {
+        const val READ_RETRY_MS = 5_000L
         const val TOKEN_KEY_NAME = "github_token"
     }
 }
