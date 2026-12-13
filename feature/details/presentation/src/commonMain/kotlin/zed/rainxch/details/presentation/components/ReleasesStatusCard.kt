@@ -13,8 +13,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import zed.rainxch.core.presentation.components.buttons.KomiButton
@@ -22,9 +31,11 @@ import zed.rainxch.core.presentation.components.icon.KomiIcon
 import zed.rainxch.core.presentation.components.progress.KomiCircularProgress
 import zed.rainxch.core.presentation.components.surfaces.KomiSurface
 import zed.rainxch.core.presentation.components.surfaces.KomiSurfaceElevation
+import zed.rainxch.core.presentation.components.television.TelevisionAction
 import zed.rainxch.core.presentation.components.text.KomiText
 import zed.rainxch.core.presentation.components.text.KomiTextRole
 import zed.rainxch.core.presentation.locals.LocalPersonality
+import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
 import zed.rainxch.githubstore.core.presentation.res.Res
 import zed.rainxch.githubstore.core.presentation.res.loading_releases
 import zed.rainxch.githubstore.core.presentation.res.no_releases_published
@@ -74,10 +85,12 @@ fun ReleasesStatusCard(
                         color = colors.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(4.dp))
-                    KomiButton(
-                        label = stringResource(Res.string.retry),
-                        onClick = onRetry,
-                    )
+                    val retryLabel = stringResource(Res.string.retry)
+                    if (LocalTelevisionLayout.current) {
+                        TelevisionRetryAction(retryLabel, onRetry)
+                    } else {
+                        KomiButton(label = retryLabel, onClick = onRetry)
+                    }
                 }
 
                 ReleasesStatus.RETRYING -> {
@@ -112,4 +125,25 @@ fun ReleasesStatusCard(
             }
         }
     }
+}
+
+@Composable
+private fun TelevisionRetryAction(
+    label: String,
+    onRetry: () -> Unit,
+) {
+    val requester = remember { FocusRequester() }
+    // Scrolling the lazy item back into view should not steal focus again.
+    var hasReceivedFocus by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!hasReceivedFocus) {
+            withFrameNanos { requester.requestFocus() }
+        }
+    }
+    TelevisionAction(
+        title = label,
+        onClick = onRetry,
+        modifier = Modifier.focusRequester(requester),
+        onFocus = { hasReceivedFocus = true },
+    )
 }
