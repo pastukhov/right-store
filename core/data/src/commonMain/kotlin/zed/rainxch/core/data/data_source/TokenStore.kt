@@ -14,5 +14,11 @@ interface TokenStore {
 
     suspend fun clear()
 
+    suspend fun clearIfCurrent(accessToken: String): Boolean {
+        if (currentToken()?.accessToken != accessToken) return false
+        clear()
+        return true
+    }
+
     suspend fun isTokenExpired(): Boolean
 }

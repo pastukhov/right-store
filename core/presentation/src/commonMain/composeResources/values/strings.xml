@@ -528,6 +528,7 @@
     <string name="auth_hint_try_again">Please try signing in again to get a new code.</string>
     <string name="auth_hint_check_connection">Please check your internet connection and try again.</string>
     <string name="auth_hint_denied">You denied the authorization request. Try again if this was unintentional.</string>
+    <string name="auth_scan_device_qr">Scan the QR code with your phone and enter the code below on GitHub.</string>
     <string name="auth_open_device_url">Open %1$s on this device or another device.</string>
     <string name="auth_browser_fallback">Open this address on your phone or computer and enter the code above.</string>
     <string name="auth_retry_status">Could not reach GitHub. Retrying automatically.</string>

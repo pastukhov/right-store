@@ -18,6 +18,8 @@ class UnauthorizedInterceptor(
     }
 
     companion object Plugin : HttpClientPlugin<Config, UnauthorizedInterceptor> {
+        internal val confirmation = AttributeKey<Unit>("GitHub session confirmation")
+
         override val key: AttributeKey<UnauthorizedInterceptor> =
             AttributeKey("UnauthorizedInterceptor")
 
@@ -37,7 +39,7 @@ class UnauthorizedInterceptor(
         ) {
             scope.receivePipeline.intercept(HttpReceivePipeline.After) {
                 val request = subject.call.request
-                if (isSessionCheck(request.method, request.url)) {
+                if (!request.attributes.contains(confirmation) && isSessionCheck(request.method, request.url)) {
                     val tokenKey = extractBearerToken(request.headers[HttpHeaders.Authorization])
                     when (subject.status) {
                         HttpStatusCode.Unauthorized -> plugin.userSessionRepository.notifySessionExpired(tokenKey)
