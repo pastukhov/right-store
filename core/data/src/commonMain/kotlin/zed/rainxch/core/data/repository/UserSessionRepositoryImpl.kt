@@ -1,12 +1,15 @@
 package zed.rainxch.core.data.repository
 
-import kotlinx.coroutines.CancellationException
-import co.touchlab.kermit.Logger
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -16,6 +19,11 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import zed.rainxch.core.data.cache.CacheManager
 import zed.rainxch.core.data.cache.CacheManager.CacheTtl.USER_PROFILE
 import zed.rainxch.core.data.data_source.TokenStore
@@ -23,6 +31,7 @@ import zed.rainxch.core.data.dto.GithubDeviceTokenSuccessDto
 import zed.rainxch.core.data.dto.UserProfileNetwork
 import zed.rainxch.core.data.mappers.toUserProfile
 import zed.rainxch.core.data.network.executeRequest
+import zed.rainxch.core.data.network.interceptor.UnauthorizedInterceptor
 import zed.rainxch.core.domain.logging.KomiStoreLogger
 import zed.rainxch.core.domain.model.account.SessionSnapshot
 import zed.rainxch.core.domain.model.account.UserProfile
@@ -35,7 +44,7 @@ class UserSessionRepositoryImpl(
     private val tokenStore: TokenStore,
     private val cacheManager: CacheManager,
     private val httpClientProvider: () -> HttpClient,
-    private val logger: KomiStoreLogger
+    private val logger: KomiStoreLogger,
 ) : UserSessionRepository {
     private val httpClient: HttpClient get() = httpClientProvider()
 
@@ -44,9 +53,9 @@ class UserSessionRepositoryImpl(
 
     private val sessionExpiredMutex = Mutex()
 
-    private var _failingTokenSnapshot: String? = null
-    private var _firstFailureAtMillis: Long = 0L
-    private var _consecutiveFailures: Int = 0
+    private var failingTokenSnapshot: String? = null
+    private var firstFailureAtMillis: Long = 0L
+    private var pendingConfirmation: Any? = null
 
     override fun isUserLoggedIn(): Flow<Boolean> =
         tokenStore
@@ -60,7 +69,10 @@ class UserSessionRepositoryImpl(
 
     override val lastKnownSession: SessionSnapshot? get() = _lastKnownSession
 
-    private fun recordSession(isLoggedIn: Boolean, profile: UserProfile?) {
+    private fun recordSession(
+        isLoggedIn: Boolean,
+        profile: UserProfile?,
+    ) {
         _lastKnownSession = SessionSnapshot(isLoggedIn, profile)
     }
 
@@ -81,8 +93,7 @@ class UserSessionRepositoryImpl(
             ?: if (allowStale) cacheManager.getStale<UserProfile>(CACHE_KEY) else null
     }
 
-    private fun ownershipStamp(token: GithubDeviceTokenSuccessDto): String? =
-        token.savedAtEpochMillis?.toString()
+    private fun ownershipStamp(token: GithubDeviceTokenSuccessDto): String? = token.savedAtEpochMillis?.toString()
 
     private suspend fun isCurrentToken(token: GithubDeviceTokenSuccessDto): Boolean =
         tokenStore.currentToken()?.accessToken == token.accessToken
@@ -93,129 +104,169 @@ class UserSessionRepositoryImpl(
         recordSession(token != null, profile)
     }
 
-    override fun getUser(): Flow<UserProfile?> = flow {
-        val token = tokenStore.currentToken()
-        if (token == null) {
-            cacheManager.invalidate(CACHE_KEY)
-            recordSession(isLoggedIn = false, profile = null)
-            emit(null)
-            return@flow
-        }
-
-        val cached = ownedCachedProfile(token, allowStale = false)
-        if (cached != null) {
-            logger.debug("Profile cache hit")
-            if (isCurrentToken(token)) {
-                recordSession(isLoggedIn = true, profile = cached)
-                emit(cached)
-            } else {
+    override fun getUser(): Flow<UserProfile?> =
+        flow {
+            val token = tokenStore.currentToken()
+            if (token == null) {
+                cacheManager.invalidate(CACHE_KEY)
+                recordSession(isLoggedIn = false, profile = null)
                 emit(null)
+                return@flow
             }
-            return@flow
-        }
 
-        try {
-            val networkProfile =
-                httpClient
-                    .executeRequest<UserProfileNetwork> {
-                        get("/user") {
-                            header(HttpHeaders.Accept, "application/vnd.github+json")
-                        }
-                    }.getOrThrow()
-
-            val userProfile = networkProfile.toUserProfile()
-            cacheManager.put(CACHE_KEY, userProfile, USER_PROFILE)
-            ownershipStamp(token)?.let { cacheManager.put(CACHE_OWNER_KEY, it, USER_PROFILE) }
-            logger.debug("Fetched and cached user profile: ${userProfile.username}")
-            if (isCurrentToken(token)) {
-                recordSession(isLoggedIn = true, profile = userProfile)
-                emit(userProfile)
-            } else {
-                emit(null)
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logger.error("Failed to fetch user profile: ${e.message}")
-
-            val fallback = ownedCachedProfile(token, allowStale = true)
-            if (fallback != null) {
-                logger.debug("Using cached profile as fallback")
+            val cached = ownedCachedProfile(token, allowStale = false)
+            if (cached != null) {
+                logger.debug("Profile cache hit")
                 if (isCurrentToken(token)) {
-                    recordSession(isLoggedIn = true, profile = fallback)
-                    emit(fallback)
+                    recordSession(isLoggedIn = true, profile = cached)
+                    emit(cached)
                 } else {
                     emit(null)
                 }
-            } else {
-                if (isCurrentToken(token)) {
-                    val previous = _lastKnownSession?.takeIf { it.isLoggedIn }?.profile
-                    if (previous != null) {
-                        recordSession(isLoggedIn = true, profile = previous)
-                    }
-                }
-                emit(null)
+                return@flow
             }
-        }
-    }.flowOn(Dispatchers.IO)
+
+            try {
+                val networkProfile =
+                    httpClient
+                        .executeRequest<UserProfileNetwork> {
+                            get("/user") {
+                                header(HttpHeaders.Accept, "application/vnd.github+json")
+                            }
+                        }.getOrThrow()
+
+                val userProfile = networkProfile.toUserProfile()
+                cacheManager.put(CACHE_KEY, userProfile, USER_PROFILE)
+                ownershipStamp(token)?.let { cacheManager.put(CACHE_OWNER_KEY, it, USER_PROFILE) }
+                logger.debug("Fetched and cached user profile: ${userProfile.username}")
+                if (isCurrentToken(token)) {
+                    recordSession(isLoggedIn = true, profile = userProfile)
+                    emit(userProfile)
+                } else {
+                    emit(null)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.error("Failed to fetch user profile: ${e.message}")
+
+                val fallback = ownedCachedProfile(token, allowStale = true)
+                if (fallback != null) {
+                    logger.debug("Using cached profile as fallback")
+                    if (isCurrentToken(token)) {
+                        recordSession(isLoggedIn = true, profile = fallback)
+                        emit(fallback)
+                    } else {
+                        emit(null)
+                    }
+                } else {
+                    if (isCurrentToken(token)) {
+                        val previous = _lastKnownSession?.takeIf { it.isLoggedIn }?.profile
+                        if (previous != null) {
+                            recordSession(isLoggedIn = true, profile = previous)
+                        }
+                    }
+                    emit(null)
+                }
+            }
+        }.flowOn(Dispatchers.IO)
 
     override suspend fun notifySessionExpired(tokenKey: String?) {
         if (tokenKey.isNullOrEmpty()) return
+        val attempt = beginConfirmation(tokenKey) ?: return
+        // Startup can issue several /user requests for the same expired cache entry.
+        // A successful profile read during confirmation supersedes the whole burst.
+        try {
+            delay(CONFIRMATION_DELAY_MS)
+            val pending = sessionExpiredMutex.withLock { pendingConfirmation === attempt }
+            if (pending && githubRejectedToken(tokenKey)) {
+                expireIfCurrent(attempt, tokenKey)
+            }
+        } finally {
+            withContext(NonCancellable) {
+                sessionExpiredMutex.withLock {
+                    if (pendingConfirmation === attempt) resetCounter()
+                }
+            }
+        }
+    }
+
+    private suspend fun beginConfirmation(tokenKey: String): Any? =
         sessionExpiredMutex.withLock {
             val now = Clock.System.now().toEpochMilliseconds()
-            if (tokenKey != _failingTokenSnapshot ||
-                now - _firstFailureAtMillis > FAILURE_WINDOW_MS
-            ) {
-                _failingTokenSnapshot = tokenKey
-                _firstFailureAtMillis = now
-                _consecutiveFailures = 1
-            } else {
-                _consecutiveFailures += 1
-            }
-
-            if (_consecutiveFailures < REQUIRED_CONSECUTIVE_FAILURES) {
-                Logger.w(TAG) {
-                    "notifySessionExpired: 401 count=$_consecutiveFailures (need " +
-                        "$REQUIRED_CONSECUTIVE_FAILURES); deferring sign-out"
+            when {
+                tokenStore.currentToken()?.accessToken != tokenKey -> {
+                    null
                 }
-                return@withLock
-            }
 
-            val current = tokenStore.currentToken()?.accessToken
-            if (current != tokenKey) {
-                Logger.w(TAG) {
-                    "notifySessionExpired: stored token rotated since the failing " +
-                        "request; skipping clear"
+                tokenKey != failingTokenSnapshot || now - firstFailureAtMillis > FAILURE_WINDOW_MS -> {
+                    failingTokenSnapshot = tokenKey
+                    firstFailureAtMillis = now
+                    pendingConfirmation = null
+                    null
                 }
-                resetCounter()
-                return@withLock
-            }
 
-            Logger.w(TAG) {
-                "notifySessionExpired: $_consecutiveFailures consecutive 401s within " +
-                    "window; clearing token"
+                pendingConfirmation != null -> {
+                    null
+                }
+
+                else -> {
+                    Any().also { pendingConfirmation = it }
+                }
             }
-            tokenStore.clear()
+        }
+
+    private suspend fun expireIfCurrent(
+        attempt: Any,
+        tokenKey: String,
+    ) {
+        sessionExpiredMutex.withLock {
+            if (pendingConfirmation !== attempt || !tokenStore.clearIfCurrent(tokenKey)) return
             cacheManager.invalidate(CACHE_KEY)
+            cacheManager.invalidate(CACHE_OWNER_KEY)
             recordSession(isLoggedIn = false, profile = null)
             resetCounter()
             _sessionExpiredEvent.emit(Unit)
         }
     }
 
+    private suspend fun githubRejectedToken(tokenKey: String): Boolean =
+        try {
+            withTimeoutOrNull(CONFIRMATION_TIMEOUT_MS) {
+                val response =
+                    httpClient.get("https://api.github.com/user") {
+                        attributes.put(UnauthorizedInterceptor.confirmation, Unit)
+                        header(HttpHeaders.CacheControl, "no-cache")
+                    }
+                val request = response.call.request
+                val matchingToken = request.headers[HttpHeaders.Authorization] == "Bearer $tokenKey"
+                val githubResponse =
+                    UnauthorizedInterceptor.isSessionCheck(request.method, request.url) &&
+                        !response.headers["X-GitHub-Request-Id"].isNullOrBlank()
+                val rejected = githubResponse && response.status == HttpStatusCode.Unauthorized
+                matchingToken && rejected &&
+                    (Json.parseToJsonElement(response.bodyAsText()) as? JsonObject)?.get("message") == JsonPrimitive("Bad credentials")
+            } == true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.warn("GitHub session confirmation unavailable: ${e::class.simpleName}")
+            false
+        }
+
     override suspend fun notifyRequestSucceeded(tokenKey: String?) {
         if (tokenKey.isNullOrEmpty()) return
         sessionExpiredMutex.withLock {
-            if (tokenKey == _failingTokenSnapshot) {
+            if (tokenKey == failingTokenSnapshot) {
                 resetCounter()
             }
         }
     }
 
     private fun resetCounter() {
-        _failingTokenSnapshot = null
-        _firstFailureAtMillis = 0L
-        _consecutiveFailures = 0
+        failingTokenSnapshot = null
+        firstFailureAtMillis = 0L
+        pendingConfirmation = null
     }
 
     override suspend fun logout() {
@@ -225,8 +276,8 @@ class UserSessionRepositoryImpl(
     }
 
     private companion object {
-        const val TAG = "AuthState"
-        const val REQUIRED_CONSECUTIVE_FAILURES = 2
+        const val CONFIRMATION_DELAY_MS = 2_000L
+        const val CONFIRMATION_TIMEOUT_MS = 10_000L
         const val FAILURE_WINDOW_MS = 60_000L
         private const val CACHE_KEY = "profile:me"
         private const val CACHE_OWNER_KEY = "profile:me:owner"

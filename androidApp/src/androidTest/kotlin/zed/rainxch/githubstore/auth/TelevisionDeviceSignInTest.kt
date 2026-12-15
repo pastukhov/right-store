@@ -86,6 +86,8 @@ class TelevisionDeviceSignInTest {
                 waitForText("Sign in with GitHub").click()
 
                 waitForText(USER_CODE)
+                val qrLabel = "Scan the QR code with your phone and enter the code below on GitHub."
+                assertTrue(device.wait(Until.hasObject(By.desc(qrLabel)), 5_000))
                 waitForText("Open https://github.com/login/device on this device or another device.")
 
                 // The second response represents approval on the phone. The TV remains in place.

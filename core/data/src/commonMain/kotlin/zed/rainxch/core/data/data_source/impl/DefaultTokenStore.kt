@@ -35,7 +35,7 @@ class DefaultTokenStore(
     private val legacyKey = stringPreferencesKey("token")
     private val json = Json { ignoreUnknownKeys = true }
 
-    private val migrationLock = Mutex()
+    private val writeLock = Mutex()
     private val migrationDeferred = CompletableDeferred<Unit>()
     private val migrationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -52,7 +52,7 @@ class DefaultTokenStore(
             token.copy(
                 savedAtEpochMillis = token.savedAtEpochMillis ?: Clock.System.now().toEpochMilliseconds(),
             )
-        ksafe.safePut(tokenKey, stamped)
+        writeLock.withLock { ksafe.safePut(tokenKey, stamped) }
     }
 
     override fun tokenFlow(): Flow<GithubDeviceTokenSuccessDto?> =
@@ -78,8 +78,25 @@ class DefaultTokenStore(
     override suspend fun clear() {
         migrationDeferred.await()
 
-        ksafe.safeDelete(tokenKey)
-        runCatching { legacyDataStore.edit { it.remove(legacyKey) } }
+        writeLock.withLock { deleteToken() }
+    }
+
+    override suspend fun clearIfCurrent(accessToken: String): Boolean {
+        migrationDeferred.await()
+        return writeLock.withLock {
+            currentToken()?.accessToken == accessToken && deleteToken()
+        }
+    }
+
+    private suspend fun deleteToken(): Boolean {
+        val deleted = ksafe.safeDelete(tokenKey)
+        try {
+            legacyDataStore.edit { it.remove(legacyKey) }
+        } catch (e: java.io.IOException) {
+            co.touchlab.kermit.Logger
+                .w { "Legacy token cleanup failed: ${e::class.simpleName}" }
+        }
+        return deleted
     }
 
     override suspend fun isTokenExpired(): Boolean {
@@ -91,7 +108,7 @@ class DefaultTokenStore(
     }
 
     private suspend fun migrateIfNeeded() =
-        migrationLock.withLock {
+        writeLock.withLock {
             val existing =
                 runCatching {
                     ksafe.safeGet<GithubDeviceTokenSuccessDto?>(tokenKey, null)

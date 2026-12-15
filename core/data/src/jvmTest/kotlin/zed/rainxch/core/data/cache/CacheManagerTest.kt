@@ -46,7 +46,7 @@ class CacheManagerTest {
             assertEquals(setOf("details:releases:small"), dao.rows.keys)
         }
 
-    private class FakeCacheDao(
+    internal class FakeCacheDao(
         private val failReads: Boolean = false,
     ) : CacheDao {
         val rows = mutableMapOf<String, CacheEntryEntity>()

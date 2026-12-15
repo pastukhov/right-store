@@ -14,9 +14,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +26,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -52,10 +53,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.vectorResource
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.viewmodel.koinViewModel
 import zed.rainxch.auth.domain.repository.DevicePollResult.RetryReason
 import zed.rainxch.auth.presentation.mapper.hintRes
@@ -69,36 +69,38 @@ import zed.rainxch.core.presentation.components.buttons.KomiButtonSize
 import zed.rainxch.core.presentation.components.buttons.KomiButtonVariant
 import zed.rainxch.core.presentation.components.icon.KomiIcon
 import zed.rainxch.core.presentation.components.inputs.KomiTextField
+import zed.rainxch.core.presentation.components.overlays.KomiSheet
+import zed.rainxch.core.presentation.components.overlays.KomiSheetPlacement
 import zed.rainxch.core.presentation.components.progress.KomiCircularProgress
 import zed.rainxch.core.presentation.components.progress.KomiLinearProgress
 import zed.rainxch.core.presentation.components.scaffold.KomiScaffold
-import zed.rainxch.core.presentation.components.overlays.KomiSheet
-import zed.rainxch.core.presentation.components.overlays.KomiSheetPlacement
 import zed.rainxch.core.presentation.components.surfaces.KomiSurface
 import zed.rainxch.core.presentation.components.surfaces.KomiSurfacePaper
+import zed.rainxch.core.presentation.components.television.televisionFocusArea
 import zed.rainxch.core.presentation.components.text.KomiText
 import zed.rainxch.core.presentation.components.text.KomiTextRole
-import zed.rainxch.core.presentation.components.television.televisionFocusArea
-import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
 import zed.rainxch.core.presentation.locals.LocalPersonality
+import zed.rainxch.core.presentation.locals.LocalTelevisionLayout
 import zed.rainxch.core.presentation.personality.classicPersonality
 import zed.rainxch.core.presentation.personality.utils.PersonalityPreview
 import zed.rainxch.core.presentation.utils.ObserveAsEvents
 import zed.rainxch.core.presentation.utils.constrainedContentWidth
 import zed.rainxch.githubstore.core.presentation.res.Res
 import zed.rainxch.githubstore.core.presentation.res.app_icon
-import zed.rainxch.githubstore.core.presentation.res.auth_check_status
-import zed.rainxch.githubstore.core.presentation.res.auth_polling_status
-import zed.rainxch.githubstore.core.presentation.res.auth_rate_limited
-import zed.rainxch.githubstore.core.presentation.res.auth_open_device_url
 import zed.rainxch.githubstore.core.presentation.res.auth_browser_fallback
-import zed.rainxch.githubstore.core.presentation.res.auth_retry_status
-import zed.rainxch.githubstore.core.presentation.res.auth_next_check
+import zed.rainxch.githubstore.core.presentation.res.auth_check_status
 import zed.rainxch.githubstore.core.presentation.res.auth_hide_signin_options
 import zed.rainxch.githubstore.core.presentation.res.auth_more_signin_options
+import zed.rainxch.githubstore.core.presentation.res.auth_next_check
+import zed.rainxch.githubstore.core.presentation.res.auth_open_device_url
+import zed.rainxch.githubstore.core.presentation.res.auth_polling_status
+import zed.rainxch.githubstore.core.presentation.res.auth_rate_limited
+import zed.rainxch.githubstore.core.presentation.res.auth_retry_status
+import zed.rainxch.githubstore.core.presentation.res.auth_scan_device_qr
 import zed.rainxch.githubstore.core.presentation.res.continue_as_guest
 import zed.rainxch.githubstore.core.presentation.res.copy_code
 import zed.rainxch.githubstore.core.presentation.res.enter_code_on_github
+import zed.rainxch.githubstore.core.presentation.res.github_device_qr
 import zed.rainxch.githubstore.core.presentation.res.ic_github
 import zed.rainxch.githubstore.core.presentation.res.more_requests
 import zed.rainxch.githubstore.core.presentation.res.more_requests_description
@@ -157,20 +159,22 @@ fun AuthenticationScreen(
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
-                modifier = Modifier
-                    .constrainedContentWidth()
-                    .fillMaxHeight()
-                    .padding(horizontal = 24.dp),
+                modifier =
+                    Modifier
+                        .constrainedContentWidth()
+                        .fillMaxHeight()
+                        .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Spacer(Modifier.height(if (isTelevision) 12.dp else 56.dp))
 
                 val iconScale by animateFloatAsState(
-                    targetValue = when (state.loginState) {
-                        is AuthLoginState.LoggedIn -> 0.92f
-                        is AuthLoginState.Error -> 0.96f
-                        else -> 1f
-                    },
+                    targetValue =
+                        when (state.loginState) {
+                            is AuthLoginState.LoggedIn -> 0.92f
+                            is AuthLoginState.Error -> 0.96f
+                            else -> 1f
+                        },
                     animationSpec = LocalPersonality.current.motion.fastSpatial(),
                     label = "icon_scale",
                 )
@@ -178,13 +182,13 @@ fun AuthenticationScreen(
                 Image(
                     painter = painterResource(Res.drawable.app_icon),
                     contentDescription = null,
-                    modifier = Modifier
-                        .size(if (isTelevision) 52.dp else 96.dp)
-                        .graphicsLayer {
-                            scaleX = iconScale
-                            scaleY = iconScale
-                        }
-                        .clip(RoundedCornerShape(shape.corner)),
+                    modifier =
+                        Modifier
+                            .size(if (isTelevision) 52.dp else 96.dp)
+                            .graphicsLayer {
+                                scaleX = iconScale
+                                scaleY = iconScale
+                            }.clip(RoundedCornerShape(shape.corner)),
                     contentScale = ContentScale.Crop,
                 )
 
@@ -194,37 +198,49 @@ fun AuthenticationScreen(
                 AnimatedContent(
                     targetState = state.loginState,
                     transitionSpec = {
-                        val enter = fadeIn(motion.defaultEffects()) + slideInVertically(
-                            animationSpec = motion.defaultSpatial(),
-                            initialOffsetY = { it / 5 },
-                        )
+                        val enter =
+                            fadeIn(motion.defaultEffects()) +
+                                slideInVertically(
+                                    animationSpec = motion.defaultSpatial(),
+                                    initialOffsetY = { it / 5 },
+                                )
                         val exit = fadeOut(motion.fastEffects())
                         enter togetherWith exit
                     },
                     contentKey = { it::class },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        ,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
                     label = "auth_state",
                 ) { authState ->
                     when (authState) {
-                        is AuthLoginState.LoggedOut -> StateLoggedOut(
-                            isAdvancedAuthVisible = state.isAdvancedAuthVisible,
-                            onAction = onAction,
-                        )
+                        is AuthLoginState.LoggedOut -> {
+                            StateLoggedOut(
+                                isAdvancedAuthVisible = state.isAdvancedAuthVisible,
+                                onAction = onAction,
+                            )
+                        }
 
-                        is AuthLoginState.DevicePrompt -> StateDevicePrompt(
-                            state = state,
-                            authState = authState,
-                            onAction = onAction,
-                        )
+                        is AuthLoginState.DevicePrompt -> {
+                            StateDevicePrompt(
+                                state = state,
+                                authState = authState,
+                                onAction = onAction,
+                            )
+                        }
 
-                        is AuthLoginState.Pending -> StatePending()
+                        is AuthLoginState.Pending -> {
+                            StatePending()
+                        }
 
-                        is AuthLoginState.LoggedIn -> StateLoggedIn()
+                        is AuthLoginState.LoggedIn -> {
+                            StateLoggedIn()
+                        }
 
-                        is AuthLoginState.Error -> StateError(authState = authState, onAction = onAction)
+                        is AuthLoginState.Error -> {
+                            StateError(authState = authState, onAction = onAction)
+                        }
                     }
                 }
             }
@@ -290,11 +306,12 @@ private fun StateLoggedOut(
                     },
                 )
             },
-            label = if (isAdvancedAuthVisible) {
-                stringResource(Res.string.auth_hide_signin_options)
-            } else {
-                stringResource(Res.string.auth_more_signin_options)
-            },
+            label =
+                if (isAdvancedAuthVisible) {
+                    stringResource(Res.string.auth_hide_signin_options)
+                } else {
+                    stringResource(Res.string.auth_more_signin_options)
+                },
             variant = KomiButtonVariant.Text,
             size = KomiButtonSize.Sm,
             trailingIcon = Icons.Default.ExpandMore,
@@ -332,10 +349,11 @@ private fun BenefitsCard() {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(shape.corner))
-                    .background(colors.primaryTint),
+                modifier =
+                    Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(shape.corner))
+                        .background(colors.primaryTint),
                 contentAlignment = Alignment.Center,
             ) {
                 KomiIcon(
@@ -367,6 +385,28 @@ private fun BenefitsCard() {
 }
 
 @Composable
+private fun DeviceLoginInstructions(
+    showQr: Boolean,
+    verificationUri: String,
+) {
+    val colors = LocalPersonality.current.colors
+    KomiText(
+        text = stringResource(if (showQr) Res.string.auth_scan_device_qr else Res.string.enter_code_on_github),
+        role = if (showQr) KomiTextRole.Body else KomiTextRole.Caption,
+        color = colors.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+
+    Spacer(Modifier.height(8.dp))
+    KomiText(
+        text = stringResource(Res.string.auth_open_device_url, verificationUri),
+        role = KomiTextRole.Body,
+        color = colors.onSurface,
+        textAlign = TextAlign.Center,
+    )
+}
+
+@Composable
 private fun StateDevicePrompt(
     state: AuthenticationState,
     authState: AuthLoginState.DevicePrompt,
@@ -376,6 +416,7 @@ private fun StateDevicePrompt(
     val shape = LocalPersonality.current.shape
     val isTelevision = LocalTelevisionLayout.current
 
+    val showQr = isTelevision && authState.start.verificationUri == "https://github.com/login/device"
     Column(
         modifier = Modifier.fillMaxSize().televisionFocusArea().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -386,123 +427,125 @@ private fun StateDevicePrompt(
             modifier = Modifier.fillMaxWidth(),
             paper = KomiSurfacePaper.Surface,
         ) {
-            Column(
-                modifier = Modifier.padding(22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(if (showQr) 14.dp else 22.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                KomiText(
-                    text = stringResource(Res.string.enter_code_on_github),
-                    role = KomiTextRole.Caption,
-                    color = colors.onSurfaceVariant,
-                )
-
-                Spacer(Modifier.height(8.dp))
-                KomiText(
-                    text = stringResource(Res.string.auth_open_device_url, authState.start.verificationUri),
-                    role = KomiTextRole.Body,
-                    color = colors.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-
-                Spacer(Modifier.height(14.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxWidth(),
+                if (showQr) {
+                    Image(
+                        painter = painterResource(Res.drawable.github_device_qr),
+                        contentDescription = stringResource(Res.string.auth_scan_device_qr),
+                        modifier = Modifier.size(148.dp),
+                    )
+                    Spacer(Modifier.width(16.dp))
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    val type = LocalPersonality.current.type
-                    // Typed by hand on another device, so it stays monospace at screen-title size.
-                    BasicText(
-                        text = authState.start.userCode,
-                        style =
-                            type.mono.copy(
-                                fontSize = type.screenTitle.fontSize,
-                                lineHeight = type.screenTitle.lineHeight,
-                                color = colors.onSurface,
-                            ),
-                    )
-
-                    Spacer(Modifier.width(12.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(shape.corner))
-                            .background(colors.primaryTint)
-                            .clickable {
-                                onAction(AuthenticationAction.CopyCode(authState.start))
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        val motion = LocalPersonality.current.motion
-                        AnimatedContent(
-                            targetState = state.copied,
-                            transitionSpec = {
-                                (scaleIn(motion.fastSpatial()) + fadeIn()) togetherWith
-                                    (scaleOut() + fadeOut())
-                            },
-                            label = "copy_icon",
-                        ) { isCopied ->
-                            KomiIcon(
-                                imageVector = if (isCopied) Icons.Default.DoneAll else Icons.Default.ContentCopy,
-                                contentDescription = stringResource(Res.string.copy_code),
-                                modifier = Modifier.size(18.dp),
-                                tint = colors.primary,
-                            )
-                        }
-                    }
-                }
-
-                if (state.browserUnavailable) {
-                    Spacer(Modifier.height(10.dp))
-
-                    KomiText(
-                        text = stringResource(Res.string.auth_browser_fallback),
-                        role = KomiTextRole.Label,
-                        color = colors.primary,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-
-                if (authState.remainingSeconds > 0) {
-                    Spacer(Modifier.height(16.dp))
-
-                    val animatedProgress by animateFloatAsState(
-                        targetValue = authState.progressFraction,
-                        animationSpec = LocalPersonality.current.motion.long(),
-                        label = "countdown_progress",
-                    )
-                    val progressColor by animateColorAsState(
-                        targetValue = if (authState.isUrgent) colors.error else colors.primary,
-                        animationSpec = LocalPersonality.current.motion.defaultEffects(),
-                        label = "progress_color",
-                    )
-                    val timerColor by animateColorAsState(
-                        targetValue = if (authState.isUrgent) colors.error else colors.onSurfaceVariant,
-                        animationSpec = LocalPersonality.current.motion.defaultEffects(),
-                        label = "timer_color",
-                    )
+                    DeviceLoginInstructions(showQr, authState.start.verificationUri)
+                    Spacer(Modifier.height(14.dp))
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        KomiLinearProgress(
-                            progress = { animatedProgress },
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(shape.cornerSmall)),
-                            color = progressColor,
+                        val type = LocalPersonality.current.type
+                        // Typed by hand on another device, so it stays monospace at screen-title size.
+                        BasicText(
+                            text = authState.start.userCode,
+                            style =
+                                type.mono.copy(
+                                    fontSize = type.screenTitle.fontSize,
+                                    lineHeight = type.screenTitle.lineHeight,
+                                    color = colors.onSurface,
+                                ),
                         )
 
                         Spacer(Modifier.width(12.dp))
 
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(shape.corner))
+                                    .background(colors.primaryTint)
+                                    .clickable {
+                                        onAction(AuthenticationAction.CopyCode(authState.start))
+                                    },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            val motion = LocalPersonality.current.motion
+                            AnimatedContent(
+                                targetState = state.copied,
+                                transitionSpec = {
+                                    (scaleIn(motion.fastSpatial()) + fadeIn()) togetherWith
+                                        (scaleOut() + fadeOut())
+                                },
+                                label = "copy_icon",
+                            ) { isCopied ->
+                                KomiIcon(
+                                    imageVector = if (isCopied) Icons.Default.DoneAll else Icons.Default.ContentCopy,
+                                    contentDescription = stringResource(Res.string.copy_code),
+                                    modifier = Modifier.size(18.dp),
+                                    tint = colors.primary,
+                                )
+                            }
+                        }
+                    }
+
+                    if (state.browserUnavailable) {
+                        Spacer(Modifier.height(10.dp))
+
                         KomiText(
-                            text = authState.formattedTimer,
-                            role = KomiTextRole.Mono,
-                            color = timerColor,
+                            text = stringResource(Res.string.auth_browser_fallback),
+                            role = KomiTextRole.Label,
+                            color = colors.primary,
+                            textAlign = TextAlign.Center,
                         )
+                    }
+
+                    if (authState.remainingSeconds > 0) {
+                        Spacer(Modifier.height(16.dp))
+
+                        val animatedProgress by animateFloatAsState(
+                            targetValue = authState.progressFraction,
+                            animationSpec = LocalPersonality.current.motion.long(),
+                            label = "countdown_progress",
+                        )
+                        val progressColor by animateColorAsState(
+                            targetValue = if (authState.isUrgent) colors.error else colors.primary,
+                            animationSpec = LocalPersonality.current.motion.defaultEffects(),
+                            label = "progress_color",
+                        )
+                        val timerColor by animateColorAsState(
+                            targetValue = if (authState.isUrgent) colors.error else colors.onSurfaceVariant,
+                            animationSpec = LocalPersonality.current.motion.defaultEffects(),
+                            label = "timer_color",
+                        )
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            KomiLinearProgress(
+                                progress = { animatedProgress },
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(shape.cornerSmall)),
+                                color = progressColor,
+                            )
+
+                            Spacer(Modifier.width(12.dp))
+
+                            KomiText(
+                                text = authState.formattedTimer,
+                                role = KomiTextRole.Mono,
+                                color = timerColor,
+                            )
+                        }
                     }
                 }
             }
@@ -520,22 +563,24 @@ private fun StateDevicePrompt(
 
         KomiButton(
             onClick = { onAction(AuthenticationAction.PollNow) },
-            label = if (state.isPolling) {
-                stringResource(Res.string.auth_polling_status)
-            } else if (state.pollIntervalSec > 0) {
-                stringResource(Res.string.auth_next_check, state.pollIntervalSec)
-            } else {
-                stringResource(Res.string.auth_check_status)
-            },
+            label =
+                if (state.isPolling) {
+                    stringResource(Res.string.auth_polling_status)
+                } else if (state.pollIntervalSec > 0) {
+                    stringResource(Res.string.auth_next_check, state.pollIntervalSec)
+                } else {
+                    stringResource(Res.string.auth_check_status)
+                },
             variant = KomiButtonVariant.Outline,
             size = KomiButtonSize.Md,
             fullWidth = true,
             enabled = !state.isPolling && state.pollIntervalSec == 0,
             loading = state.isPolling,
             leadingIcon = if (state.isPolling) null else Icons.Default.Refresh,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
         )
 
         AuthenticationRetryNotice(state)
@@ -551,10 +596,11 @@ private fun AuthenticationRetryNotice(
     val colors = LocalPersonality.current.colors
     if (state.retryReason != null && state.pollIntervalSec > 0) {
         KomiText(
-            text = when (state.retryReason) {
-                RetryReason.RateLimited, RetryReason.SlowDown -> stringResource(Res.string.auth_rate_limited, state.pollIntervalSec)
-                else -> stringResource(Res.string.auth_retry_status)
-            },
+            text =
+                when (state.retryReason) {
+                    RetryReason.RateLimited, RetryReason.SlowDown -> stringResource(Res.string.auth_rate_limited, state.pollIntervalSec)
+                    else -> stringResource(Res.string.auth_retry_status)
+                },
             role = KomiTextRole.Caption,
             color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -602,10 +648,11 @@ private fun StateLoggedIn() {
             enter = scaleIn(LocalPersonality.current.motion.fastSpatial()) + fadeIn(),
         ) {
             Box(
-                modifier = Modifier
-                    .size(80.dp)
-                    .clip(RoundedCornerShape(shape.cornerSmall))
-                    .background(colors.primaryTint),
+                modifier =
+                    Modifier
+                        .size(80.dp)
+                        .clip(RoundedCornerShape(shape.cornerSmall))
+                        .background(colors.primaryTint),
                 contentAlignment = Alignment.Center,
             ) {
                 KomiIcon(
@@ -653,10 +700,11 @@ private fun StateError(
             paper = KomiSurfacePaper.Surface,
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(colors.errorTint)
-                    .padding(20.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .background(colors.errorTint)
+                        .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 KomiIcon(
@@ -721,9 +769,10 @@ private fun PrimaryPillButton(
         size = KomiButtonSize.Lg,
         fullWidth = true,
         leadingIcon = leadingIcon,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(52.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(52.dp),
     )
 }
 
@@ -741,10 +790,11 @@ private fun PatSignInSheet(
         placement = KomiSheetPlacement.Bottom,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 24.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             KomiText(
@@ -765,9 +815,10 @@ private fun PatSignInSheet(
                 variant = KomiButtonVariant.Outline,
                 size = KomiButtonSize.Md,
                 fullWidth = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
             )
 
             KomiTextField(
@@ -791,9 +842,10 @@ private fun PatSignInSheet(
                     label = stringResource(Res.string.pat_cancel),
                     enabled = !isSubmitting,
                     variant = KomiButtonVariant.Outline,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .height(48.dp),
                 )
 
                 KomiButton(
@@ -802,9 +854,10 @@ private fun PatSignInSheet(
                     enabled = !isSubmitting && input.isNotBlank(),
                     loading = isSubmitting,
                     variant = KomiButtonVariant.Primary,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .height(48.dp),
                 )
             }
         }
@@ -816,9 +869,10 @@ private fun PatSignInSheet(
 private fun PreviewError() {
     PersonalityPreview {
         AuthenticationScreen(
-            state = AuthenticationState(
-                loginState = AuthLoginState.Error(AuthError.Unreachable),
-            ),
+            state =
+                AuthenticationState(
+                    loginState = AuthLoginState.Error(AuthError.Unreachable),
+                ),
             onAction = {},
         )
     }
@@ -840,20 +894,23 @@ private fun PreviewLoggedOut() {
 private fun PreviewDevicePrompt() {
     PersonalityPreview {
         AuthenticationScreen(
-            state = AuthenticationState(
-                loginState = AuthLoginState.DevicePrompt(
-                    start = GithubDeviceStartUi(
-                        deviceCode = "",
-                        userCode = "2102-UHHUF",
-                        verificationUri = "",
-                        expiresInSec = 900,
-                    ),
-                    remainingSeconds = 847,
-                    progressFraction = 847f / 900f,
-                    formattedTimer = "14:07",
+            state =
+                AuthenticationState(
+                    loginState =
+                        AuthLoginState.DevicePrompt(
+                            start =
+                                GithubDeviceStartUi(
+                                    deviceCode = "",
+                                    userCode = "2102-UHHUF",
+                                    verificationUri = "",
+                                    expiresInSec = 900,
+                                ),
+                            remainingSeconds = 847,
+                            progressFraction = 847f / 900f,
+                            formattedTimer = "14:07",
+                        ),
+                    copied = true,
                 ),
-                copied = true,
-            ),
             onAction = {},
         )
     }
