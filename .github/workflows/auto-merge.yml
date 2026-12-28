@@ -1,20 +1,82 @@
 name: Enable auto-merge
 
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, reopened, ready_for_review, synchronize, edited]
+  workflow_run:
+    workflows: ["PR checks"]
+    types: [completed]
 
 permissions:
   contents: read
 
 jobs:
+  review:
+    name: Verify Codex summary
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    concurrency:
+      group: codex-review-${{ github.event.workflow_run.head_sha }}
+      cancel-in-progress: true
+    outputs:
+      pr: ${{ steps.lookup.outputs.pr }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    permissions:
+      statuses: write
+      contents: read
+      pull-requests: read
+      issues: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github
+      - name: Find the open PR for this build, including fork builds
+        id: lookup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.id }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          pr=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100" |
+            jq -sr '[.[][] | select(.head.sha == env.HEAD_SHA and
+              (.head.repo.id | tostring) == env.HEAD_REPO and .head.ref == env.HEAD_BRANCH)]
+              | if length == 1 then .[0].number else empty end')
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+      - name: Require a clean Codex summary for the PR head
+        if: steps.lookup.outputs.pr != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.lookup.outputs.pr }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          post_status() {
+            gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" \
+              -f context="Codex review" -f state="$1" -f description="$2" \
+              -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null
+          }
+          post_status pending "Waiting for Codex on this commit"
+          for _ in {1..90}; do
+            result=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" |
+              jq -er --arg sha "$HEAD_SHA" -f .github/codex-review.jq)
+            case "$result" in
+              clean)
+                current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" | jq -e --arg sha "$HEAD_SHA" '.state == "open" and .base.ref == "main" and .head.sha == $sha')
+                [[ "$current" == true ]]
+                post_status success "Codex completed without findings"; exit 0 ;;
+              waiting) sleep 20 ;;
+              *) post_status failure "Codex reported findings"; echo "::error::Codex reported findings for $HEAD_SHA. Fix and request a new review."; exit 1 ;;
+            esac
+          done
+          post_status failure "Review timed out. Request review and rerun."
+          echo "::error::Missing completed Codex review for $HEAD_SHA. Request review and rerun this job."
+          exit 1
+
   enable:
-    if: >-
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      !github.event.pull_request.draft &&
-      github.event.pull_request.auto_merge == null &&
-      (github.event.action != 'edited' || github.event.changes.base != null)
+    needs: review
+    if: needs.review.outputs.pr != '' && github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -26,8 +88,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ needs.review.outputs.pr }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
           eligible=$(gh api "repos/$GH_REPO/pulls/$PR" | jq '
@@ -35,5 +97,18 @@ jobs:
             .head.repo.full_name == .base.repo.full_name and
             .head.sha == env.HEAD_SHA and .auto_merge == null')
           if [[ "$eligible" == "true" ]]; then
+            # gh pr merge --auto can merge immediately on an unprotected branch.
+            gh api "repos/$GH_REPO/rules/branches/main" | jq -e '
+              any(.[]; .type == "pull_request" and .parameters.required_review_thread_resolution) and
+              any(.[]; .type == "code_scanning") and
+              any(.[]; .type == "required_status_checks" and
+                .parameters.strict_required_status_checks_policy and
+                any(.parameters.required_status_checks[]; .context == "Codex review" and .integration_id == 15368)) and
+              any(.[]; .type == "required_status_checks" and
+                .parameters.strict_required_status_checks_policy and
+                (["Build, test, coverage", "Compose stability", "Spotless and detekt",
+                  "Android Lint", "Agent config", "Analyze (actions)",
+                  "Analyze (java-kotlin, desktop)", "Analyze (java-kotlin, android)"] -
+                  [.parameters.required_status_checks[] | select(.integration_id == 15368).context] == []))' >/dev/null
             gh pr merge "$PR" --repo "$GH_REPO" --auto --merge --match-head-commit "$HEAD_SHA"
           fi
