@@ -1,20 +1,61 @@
-name: Enable auto-merge
-
+name: Trusted Codex review and auto-merge
 on:
-  pull_request:
+  push:
     branches: [main]
-    types: [opened, reopened, ready_for_review, synchronize, edited]
+  workflow_run:
+    workflows: [PR checks]
+    types: [requested, in_progress, completed]
+  issue_comment:
+    types: [created, edited, deleted]
 
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
+  issues: read
+  statuses: write
 
 jobs:
+  review:
+    name: Verify Codex review from trusted base
+    if: github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request') || (github.event.issue.pull_request && github.event.comment.user.id == 199175422 && github.event.comment.user.type == 'Bot')
+    # Untrusted issue comments and non-PR runs cannot cancel a valid check.
+    concurrency:
+      group: trusted-codex-review-${{ github.event_name }}-${{ github.event.workflow_run.pull_requests[0].number || github.event.issue.number || (github.event_name == 'push' && 'base-update') || github.run_id }}
+      cancel-in-progress: true
+    outputs:
+      pr: ${{ steps.proof.outputs.pr }}
+      head: ${{ steps.proof.outputs.head }}
+      base: ${{ steps.proof.outputs.base }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      # All events load trusted main code. Never execute PR code,
+      # download PR artifacts, or checkout the workflow_run head SHA.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: tools/codex_review_gate.py
+          sparse-checkout-cone-mode: false
+      - name: Require completed clean review and CI of current PR head
+        id: proof
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BASE: ${{ github.sha }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          CI_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: python3 tools/codex_review_gate.py
+
   enable:
+    needs: review
     if: >-
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      !github.event.pull_request.draft &&
-      github.event.pull_request.auto_merge == null &&
-      (github.event.action != 'edited' || github.event.changes.base != null)
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      needs.review.outputs.pr != '' &&
+      needs.review.outputs.head == github.event.workflow_run.head_sha
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -22,18 +63,54 @@ jobs:
       pull-requests: write
     steps:
       # This job has write access. Never check out or run code from the PR.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: tools/codex_review_gate.py
+          sparse-checkout-cone-mode: false
       - name: Enable GitHub auto-merge under the main branch rules
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ needs.review.outputs.pr }}
+          HEAD_SHA: ${{ needs.review.outputs.head }}
+          BASE_SHA: ${{ needs.review.outputs.base }}
+          CI_RUN_ID: ${{ github.event.workflow_run.id }}
+          CI_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
           set -euo pipefail
           eligible=$(gh api "repos/$GH_REPO/pulls/$PR" | jq '
             .state == "open" and .draft == false and .base.ref == "main" and
+            .user.type == "User" and (.user.login | type == "string" and length > 0) and
+            (.head.ref | type == "string" and length > 0 and (startswith("dependabot/") | not)) and
             .head.repo.full_name == .base.repo.full_name and
-            .head.sha == env.HEAD_SHA and .auto_merge == null')
-          if [[ "$eligible" == "true" ]]; then
+            .head.sha == env.HEAD_SHA and .base.sha == env.BASE_SHA and .auto_merge == null')
+          if [[ "$eligible" == "true" ]] && [[ "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" == "$BASE_SHA" ]]; then
+            # gh pr merge --auto can merge immediately on an unprotected branch.
+            rule_ids=$(gh api "repos/$GH_REPO/rules/branches/main" | jq -er '
+              if length > 0 and all(.[]; .ruleset_source_type == "Repository" and (.ruleset_id|type) == "number")
+              then [.[].ruleset_id] | unique[] else error("Unverifiable rulesets") end')
+            while IFS= read -r rule_id; do
+              gh api "repos/$GH_REPO/rulesets/$rule_id" | jq -e '
+                .enforcement == "active" and .bypass_actors == []' >/dev/null
+            done <<< "$rule_ids"
+            gh api "repos/$GH_REPO/rules/branches/main" | jq -e '
+              any(.[]; .type == "deletion") and
+              any(.[]; .type == "non_fast_forward") and
+              any(.[]; .type == "pull_request" and .parameters.required_review_thread_resolution) and
+              any(.[]; .type == "code_scanning") and
+              any(.[]; .type == "required_status_checks" and
+                .parameters.strict_required_status_checks_policy and
+                any(.parameters.required_status_checks[]; .context == "Codex review" and .integration_id == 15368)) and
+              any(.[]; .type == "required_status_checks" and
+                .parameters.strict_required_status_checks_policy and
+                (["Build, test, coverage", "Compose stability", "Spotless and detekt",
+                  "Android Lint", "Agent config", "Analyze (actions)",
+                  "Analyze (java-kotlin, desktop)", "Analyze (java-kotlin, android)"] -
+                  [.parameters.required_status_checks[] | select(.integration_id == 15368).context] == []))' >/dev/null
+            # Re-read native status, original CI, current base and genuine
+            # review immediately before the existing protected merge request.
+            GATE_MODE=premerge python3 tools/codex_review_gate.py
             gh pr merge "$PR" --repo "$GH_REPO" --auto --merge --match-head-commit "$HEAD_SHA"
           fi

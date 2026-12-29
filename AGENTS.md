@@ -4,7 +4,7 @@ Right Store is an open-source app store for releases on GitHub, Codeberg, and ot
 
 ## Feature delivery
 
-Start on fresh `origin/main` in `pastukhov/right-store`. Verify the Android ID above. For normal app changes, commit the work and run `python3 tools/release-branch.py` with authenticated GitHub CLI. It pushes the branch and creates or reuses its PR. Monitor PR checks, CodeQL and review threads. Fix failures and confirm the tested commit merged.
+Start on fresh `origin/main` in `pastukhov/right-store`. Verify the Android ID above. For normal app changes, commit the work and run `python3 tools/release-branch.py` with authenticated GitHub CLI. It pushes the branch and creates or reuses its PR. Monitor PR checks, CodeQL, exact-head clean Codex review and resolved review threads. Dependency and other bot PRs retain all validation but are not automatically enrolled for merge until explicitly approved future dependency release policy. Fix failures and confirm the tested commit merged.
 
 GitHub Actions publishes application changes automatically. Follow **Release Right Store** through publication, verify the signed APK and desktop assets, and report the release link. Do not manually increment the catalog or push a second tag. Documentation and CI-only changes do not require a release. See `docs/agents/distribution.md` for retries.
 
